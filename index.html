@@ -2402,6 +2402,8 @@
 
       const secondHeader = currentStudy.headers[0];
       const colBData = card._colB !== undefined ? card._colB : (secondHeader ? card[secondHeader] : '');
+      const revSheetKey = card._sourceType === 'text' ? (card._fileKey || card._articleId) : topic.Sheet_Name;
+      const revRowKey = card._sourceType === 'text' ? `${card._articleId}:${card._sentenceLabel}` : card._rowIndex;
 
       const btn = document.getElementById('btn-flag-revision');
       btn.disabled = true;
@@ -2411,13 +2413,13 @@
           action: 'addRevision',
           revision: {
             cardId: card._id,
-            sheetName: topic.Sheet_Name,
-            rowIndex: card._rowIndex,
+            sheetName: revSheetKey,
+            rowIndex: revRowKey,
             colBData: colBData
           }
         });
         updateRevisionBadge();
-        updateFlagButtonState(topic.Sheet_Name, card._rowIndex);
+        updateFlagButtonState(revSheetKey, revRowKey);
       } catch (err) {
         alert('標記修訂失敗：' + err.message);
       } finally {
