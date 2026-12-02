@@ -429,13 +429,8 @@
             </button>
           </div>
 
-          <!-- 課文模式專屬：所屬文章標題 + 中文翻譯題目區 -->
-          <div id="text-study-prompt-box" class="hidden space-y-2 text-center px-2">
-            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold" style="background-color: var(--front-light); color: var(--front-ink); border: 1px solid var(--front-pale);">
-              <span id="text-study-article-badge">文章標題</span>
-              <span class="opacity-50">|</span>
-              <span id="text-study-sentence-badge">j1</span>
-            </div>
+          <!-- 課文模式專屬：中文翻譯題目區 -->
+          <div id="text-study-prompt-box" class="hidden text-center px-2">
             <div id="text-study-zh-prompt" class="text-base md:text-lg font-bold leading-relaxed whitespace-pre-line select-text" style="color: var(--front-ink);"></div>
           </div>
 
@@ -693,7 +688,7 @@
             </svg>
           </span>
           <span class="font-bold text-base">單句</span>
-          <span class="text-xs text-slate-500 text-center">工作表單詞／文法句型</span>
+          <span class="text-xs text-slate-500 text-center">單詞／文法</span>
         </button>
 
         <button type="button" onclick="closeModal('modal-topic-type'); openAddTextTopicModal();"
@@ -708,7 +703,7 @@
             </svg>
           </span>
           <span class="font-bold text-base">文本</span>
-          <span class="text-xs text-slate-500 text-center">Drive TXT 會話／長篇課文</span>
+          <span class="text-xs text-slate-500 text-center">會話／閱讀</span>
         </button>
       </div>
     </div>
@@ -1794,12 +1789,6 @@
     }
 
     function handleTextTopicCategoryChange() {
-      const checkedLabels = Array.from(document.querySelectorAll('.text-cat-cb:checked')).map(cb => cb.value === '__EMPTY__' ? '空白' : cb.value);
-      const nameInput = document.getElementById('text-topic-name');
-      if (nameInput && !editingTextTopicId && checkedLabels.length > 0 && (!nameInput.value.trim() || nameInput.dataset.autoNamed === '1')) {
-        nameInput.value = checkedLabels.join(' + ');
-        nameInput.dataset.autoNamed = '1';
-      }
       updateTextTopicMatchedPreview();
     }
 
@@ -2567,8 +2556,6 @@
       const textPromptBox = document.getElementById('text-study-prompt-box');
       if (isTextCard) {
         textPromptBox.classList.remove('hidden');
-        document.getElementById('text-study-article-badge').textContent = `${card._articleId}・${card._articleTitle || ''}`;
-        document.getElementById('text-study-sentence-badge').textContent = card._sentenceLabel || '';
         document.getElementById('text-study-zh-prompt').textContent = card._zh || '';
       } else {
         textPromptBox.classList.add('hidden');
@@ -2605,16 +2592,19 @@
 
         if (hintBtn) hintBtn.classList.remove('hidden');
         if (prevAnsweredSameArticle.length === 0) {
-          hintsArea.innerHTML = `<div class="text-xs text-slate-500">本篇（${escapeHtml(card._articleId)}）尚無已作答的上下文句子。</div>`;
+          hintsArea.innerHTML = `<div class="text-xs opacity-70" style="color: var(--front-ink);">本篇尚無已作答的上下文句子。</div>`;
         } else {
           hintsArea.innerHTML = `
-            <div class="text-xs font-bold mb-1.5" style="color: var(--front-accent);">📖 本篇（${escapeHtml(card._articleId)}）已作答日文句子：</div>
-            <div class="space-y-1.5 japanese-text leading-relaxed">
-              ${prevAnsweredSameArticle.map(p => `
-                <div class="whitespace-pre-line border-b border-black/5 pb-1 last:border-b-0 last:pb-0">
-                  <span class="text-xs font-bold opacity-60 mr-1.5">${escapeHtml(p._sentenceLabel || '')}</span>${escapeHtml(p._jpFull || '')}
-                </div>
-              `).join('')}
+            <div class="text-xs font-bold mb-1.5" style="color: var(--front-accent);">📖 已作答日文句子：</div>
+            <div class="space-y-1.5 japanese-text leading-relaxed" style="color: var(--front-ink);">
+              ${prevAnsweredSameArticle.map(p => {
+                const rowNo = String(p._sentenceNum || String(p._sentenceLabel || '').replace(/^[jc]/i, ''));
+                return `
+                  <div class="whitespace-pre-line border-b pb-1 last:border-b-0 last:pb-0" style="border-color: var(--front-pale);">
+                    <span class="text-xs font-bold mr-1.5" style="color: var(--front-accent);">${escapeHtml(rowNo)}</span>${escapeHtml(p._jpFull || '')}
+                  </div>
+                `;
+              }).join('')}
             </div>
           `;
         }
@@ -2776,25 +2766,46 @@
       const backPrefixHtml = escapeHtml(card._prefix).replace(/\n/g, '<br>');
       const backAnsHtml = escapeHtml(card._answer).replace(/\n/g, '<br>');
       const backSuffixHtml = escapeHtml(card._suffix).replace(/\n/g, '<br>');
-      document.getElementById('back-full-sentence').innerHTML =
-        `${backPrefixHtml}<span style="color: var(--back-accent);" class="underline decoration-2 mx-0.5">${backAnsHtml}</span>${backSuffixHtml}`;
+      const fullJpHtml = `${backPrefixHtml}<span style="color: var(--back-accent);" class="underline decoration-2 mx-0.5">${backAnsHtml}</span>${backSuffixHtml}`;
 
       const ansArea = document.getElementById('card-answers-area');
       const ansBtn = document.getElementById('btn-toggle-answers');
       ansArea.classList.add('hidden');
 
       if (card._sourceType === 'text') {
+        const backZhHtml = escapeHtml(card._zh || '').replace(/\n/g, '<br>');
+        document.getElementById('back-full-sentence').innerHTML = `
+          <div style="color: var(--back-ink);">${fullJpHtml}</div>
+          <div class="mt-3 pt-3 border-t text-base font-medium leading-relaxed" style="border-color: var(--back-pale); color: var(--back-ink);">
+            ${backZhHtml}
+          </div>
+        `;
+
+        const answeredIncludingCurrent = currentStudy.queue
+          .slice(0, currentStudy.currentIndex + 1)
+          .filter(prevCard => prevCard._sourceType === 'text' && prevCard._articleId === card._articleId);
+
         if (ansBtn) ansBtn.classList.remove('hidden');
         ansArea.innerHTML = `
-          <div><span class="font-bold text-slate-600">中文翻譯：</span><span class="whitespace-pre-line">${escapeHtml(card._zh || '—')}</span></div>
-          <div><span class="font-bold text-slate-600">文章來源：</span><span>${escapeHtml(card._articleId || '')}（${escapeHtml(card._articleTitle || '')} / ${escapeHtml(card._sentenceLabel || '')}）</span></div>
+          <div class="text-xs font-bold mb-1.5" style="color: var(--back-accent);">📖 已作答日文句子：</div>
+          <div class="space-y-1.5 japanese-text leading-relaxed" style="color: var(--back-ink);">
+            ${answeredIncludingCurrent.map(p => {
+              const rowNo = String(p._sentenceNum || String(p._sentenceLabel || '').replace(/^[jc]/i, ''));
+              return `
+                <div class="whitespace-pre-line border-b pb-1 last:border-b-0 last:pb-0" style="border-color: var(--back-pale);">
+                  <span class="text-xs font-bold mr-1.5" style="color: var(--back-accent);">${escapeHtml(rowNo)}</span>${escapeHtml(p._jpFull || '')}
+                </div>
+              `;
+            }).join('')}
+          </div>
         `;
       } else {
+        document.getElementById('back-full-sentence').innerHTML = `<div style="color: var(--back-ink);">${fullJpHtml}</div>`;
         const ansCols = Array.isArray(topic.Answer_Cols_JSON) ? topic.Answer_Cols_JSON : [];
         if (ansCols.length > 0) {
           if (ansBtn) ansBtn.classList.remove('hidden');
           ansArea.innerHTML = ansCols.map(col =>
-            `<div><span class="font-bold text-slate-600">${escapeHtml(col)}：</span><span class="whitespace-pre-line">${escapeHtml(card[col] || '—')}</span></div>`
+            `<div style="color: var(--back-ink);"><span class="font-bold opacity-75">${escapeHtml(col)}：</span><span class="whitespace-pre-line">${escapeHtml(card[col] || '—')}</span></div>`
           ).join('');
         } else {
           if (ansBtn) ansBtn.classList.add('hidden');
