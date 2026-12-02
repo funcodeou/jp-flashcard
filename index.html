@@ -990,7 +990,7 @@
           <h4 style="color: var(--misorairo);" class="font-bold">4. 出題卡與答案卡操作說明</h4>
           <ul class="list-disc pl-5 space-y-1 text-xs">
             <li><strong>出題中卡片：</strong>點擊播放按鈕（▶）或按 <code>Enter</code> 送出答案；<strong>在卡片空白處按兩下（雙擊）</strong>可直接翻至答案揭曉卡片（計為答錯）。</li>
-            <li><strong>展示並自動填入答案（💡 燈泡圖示）：</strong>適用於單句與文本的出題卡片，點擊後會在正面展開答案並自動將正確答案填入填空框（卡片仍停留在「出題中」正面），同時增加 <strong>+0.1 km</strong>（<strong>每張卡片限加一次</strong>）。</li>
+            <li><strong>展示並自動填入答案（💡 燈泡圖示）：</strong>適用於單句與文本的出題卡片，點擊後會在正面展開答案並自動將正確答案填入填空框（卡片仍停留在「出題中」正面）。<strong>一旦按下此按鈕，該局只能以 +0.1 km 計算（每張卡片限加一次），不能再計算一般答對的分數，且該題不會計入答對或答錯紀錄。</strong></li>
             <li><strong>文本／會話出題提示規則：</strong>文本（會話／閱讀）卡片在任何作答模式下，輸入框皆不顯示灰底答案提示。</li>
             <li><strong>答案揭曉卡片：</strong>左側並排<strong>重答（🔄）</strong>與<strong>下一張（→）</strong>純圖示按鈕；右側為<strong>醒目綠色（答對）／紅色（答錯）圓形狀態圖示</strong>，點擊可展開／收合本次作答對比與里程變化詳情。</li>
           </ul>
@@ -2510,6 +2510,10 @@
         }
       }
 
+      list.forEach(c => {
+        c._usedRevealAnswerInRound = false;
+        c._hasUsedRevealBonus = false;
+      });
       currentStudy.queue = list;
       currentStudy.currentIndex = 0;
       currentStudy.retryCount = 0;
@@ -2652,6 +2656,9 @@
       const topic = currentStudy.topic;
       if (!card || !topic) return;
 
+      // 標記本局已使用「展示並自動填入答案」：本局不再計算一般答對/答錯分數，也不計入練習/答對/答錯統計
+      card._usedRevealAnswerInRound = true;
+
       // 1. 自動在填空輸入框中填上正確答案
       const inputEl = document.getElementById('cloze-input');
       if (inputEl) {
@@ -2754,19 +2761,23 @@
       const mode = currentStudy.assistMode;
       const retryCount = currentStudy.retryCount;
 
+      const usedReveal = Boolean(card._usedRevealAnswerInRound);
+
       if (!appState.progress[card._id]) {
         appState.progress[card._id] = { practiceCount: 0, correctCount: 0, wrongCount: 0 };
       }
-      appState.progress[card._id].practiceCount += 1;
-      if (isCorrect) appState.progress[card._id].correctCount += 1;
-      else appState.progress[card._id].wrongCount += 1;
+      if (!usedReveal) {
+        appState.progress[card._id].practiceCount += 1;
+        if (isCorrect) appState.progress[card._id].correctCount += 1;
+        else appState.progress[card._id].wrongCount += 1;
+      }
 
       updateCardStatsDisplay(appState.progress[card._id], false);
 
       let prevKm = Number(appState.travel.currentKm) || 0;
-      let deltaKm = calculateScoreDelta(mode, isCorrect, retryCount, currentStudy.hasFirstFailed);
+      let deltaKm = usedReveal ? 0 : calculateScoreDelta(mode, isCorrect, retryCount, currentStudy.hasFirstFailed);
 
-      if (!isCorrect && retryCount === 0) {
+      if (!usedReveal && !isCorrect && retryCount === 0) {
         currentStudy.hasFirstFailed = true;
       }
 
@@ -2794,7 +2805,21 @@
 
       banner.classList.add('hidden');
 
-      if (isCorrect) {
+      if (usedReveal) {
+        toggleBtn.style.backgroundColor = '#64748b';
+        toggleBtn.style.borderColor = '#475569';
+        toggleBtn.style.color = '#ffffff';
+        toggleBtn.innerHTML = `<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1v.2h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>`;
+
+        banner.style.backgroundColor = 'var(--back-light)';
+        banner.style.borderColor = 'var(--back-pale)';
+        banner.style.color = 'var(--ink-deep)';
+        rTitle.textContent = '已使用自動填入答案（本局僅計 +0.1 km）';
+        rDetail.textContent = `不再計入一般答對分數與答對／答錯紀錄（累積 ${newKm} km）`;
+        rBadge.textContent = '+0.1 km';
+        rBadge.style.backgroundColor = 'var(--back-accent)';
+        rBadge.style.color = '#ffffff';
+      } else if (isCorrect) {
         toggleBtn.style.backgroundColor = '#16a34a';
         toggleBtn.style.borderColor = '#15803d';
         toggleBtn.style.color = '#ffffff';
@@ -2883,10 +2908,11 @@
         }
       }
 
-      Promise.all([
-        callGasPost({ action: 'updateProgress', record: { cardId: card._id, isCorrect } }),
-        callGasPost({ action: 'saveTravel', travel: appState.travel })
-      ]).catch(err => console.error('背景同步失敗:', err));
+      const syncTasks = [callGasPost({ action: 'saveTravel', travel: appState.travel })];
+      if (!usedReveal) {
+        syncTasks.push(callGasPost({ action: 'updateProgress', record: { cardId: card._id, isCorrect } }));
+      }
+      Promise.all(syncTasks).catch(err => console.error('背景同步失敗:', err));
     }
 
     // 旗幟按鈕底色與「答案揭曉」橫幅背景色一致（已標記時僅顯示淡外框高亮）
