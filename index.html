@@ -429,6 +429,16 @@
             </button>
           </div>
 
+          <!-- 課文模式專屬：所屬文章標題 + 中文翻譯題目區 -->
+          <div id="text-study-prompt-box" class="hidden space-y-2 text-center px-2">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold" style="background-color: var(--front-light); color: var(--front-ink); border: 1px solid var(--front-pale);">
+              <span id="text-study-article-badge">文章標題</span>
+              <span class="opacity-50">|</span>
+              <span id="text-study-sentence-badge">j1</span>
+            </div>
+            <div id="text-study-zh-prompt" class="text-base md:text-lg font-bold leading-relaxed whitespace-pre-line select-text" style="color: var(--front-ink);"></div>
+          </div>
+
           <!-- 克漏字題目區 -->
           <div class="py-3 text-center">
             <div id="card-question-area" class="japanese-text text-xl md:text-2xl font-bold leading-relaxed flex flex-wrap items-center justify-center gap-1.5 select-text"></div>
@@ -664,7 +674,92 @@
     </div>
   </div>
 
-  <!-- ==================== 彈窗 2：添加 / 編輯主題 ==================== -->
+  <!-- ==================== 彈窗 2-0：選擇主題資料類型（單句 vs 文本） ==================== -->
+  <div id="modal-topic-type" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div style="border-color: var(--mizuiro);" class="bg-white rounded-2xl border-2 max-w-md w-full p-6 space-y-5 shadow-2xl">
+      <div style="border-color: var(--usumizuiro);" class="flex items-center justify-between border-b pb-3">
+        <h3 class="text-lg font-bold" style="color: var(--ink-deep);">➕ 選擇主題類型</h3>
+        <button onclick="closeModal('modal-topic-type')" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3.5">
+        <button type="button" onclick="closeModal('modal-topic-type'); openAddSentenceTopicModal();"
+          style="background-color: var(--bg-tint); border-color: var(--mizuiro); color: var(--ink-deep);"
+          class="p-5 rounded-2xl border-2 hover:bg-[#bce2e8]/40 transition flex flex-col items-center gap-2.5 shadow-sm">
+          <span style="background-color: var(--misorairo);" class="w-12 h-12 rounded-2xl text-white flex items-center justify-center">
+            <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="14" rx="2"/>
+              <line x1="7" y1="10" x2="17" y2="10"/>
+              <line x1="7" y1="14" x2="13" y2="14"/>
+            </svg>
+          </span>
+          <span class="font-bold text-base">單句</span>
+          <span class="text-xs text-slate-500 text-center">工作表單詞／文法句型</span>
+        </button>
+
+        <button type="button" onclick="closeModal('modal-topic-type'); openAddTextTopicModal();"
+          style="background-color: var(--bg-tint); border-color: var(--mizuiro); color: var(--ink-deep);"
+          class="p-5 rounded-2xl border-2 hover:bg-[#bce2e8]/40 transition flex flex-col items-center gap-2.5 shadow-sm">
+          <span style="background-color: var(--misorairo);" class="w-12 h-12 rounded-2xl text-white flex items-center justify-center">
+            <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="8" y1="13" x2="16" y2="13"/>
+              <line x1="8" y1="17" x2="16" y2="17"/>
+            </svg>
+          </span>
+          <span class="font-bold text-base">文本</span>
+          <span class="text-xs text-slate-500 text-center">Drive TXT 會話／長篇課文</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 2-T：添加 / 編輯「文本」主題（依 Category 標籤建立） ==================== -->
+  <div id="modal-add-text-topic" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div style="border-color: var(--mizuiro);" class="bg-white rounded-2xl border-2 max-w-xl w-full p-6 space-y-5 shadow-2xl my-8">
+      <div style="border-color: var(--usumizuiro);" class="flex items-center justify-between border-b pb-3">
+        <h3 id="text-topic-modal-title" class="text-lg font-bold">📄 添加文本複習主題</h3>
+        <button onclick="closeModal('modal-add-text-topic')" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+
+      <div id="text-sync-error-box" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs p-3 rounded-xl space-y-1 max-h-36 overflow-y-auto"></div>
+
+      <div class="space-y-4 text-sm">
+        <div>
+          <label class="block font-bold mb-1">1. 主題名稱</label>
+          <input type="text" id="text-topic-name" placeholder="例如：N2 會話精選" style="border-color: var(--mizuiro);" class="w-full border rounded-xl px-3 py-2">
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="block font-bold">2. 選擇 Category 標籤（須同時符合所有勾選）</label>
+            <button type="button" onclick="forceSyncArticleLibrary()" style="color: var(--misorairo);" class="text-xs font-bold hover:underline flex items-center gap-1">
+              <span>🔄 重新同步 TXT 索引</span>
+            </button>
+          </div>
+
+          <div id="text-topic-category-wrapper" style="background-color: var(--bg-tint); border-color: var(--usumizuiro);" class="border rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between text-xs text-slate-500 border-b pb-1.5">
+              <span>符合文章( <span id="text-topic-article-match-count" class="font-bold" style="color: var(--misorairo);">0</span> 篇)：</span>
+              <div class="space-x-2">
+                <button type="button" onclick="toggleAllTextTopicCategories(false)" class="text-slate-500 hover:underline">清除勾選</button>
+              </div>
+            </div>
+            <div id="text-topic-category-list" class="max-h-48 overflow-x-auto overflow-y-auto flex items-start gap-2.5 text-sm pt-1 pb-2"></div>
+          </div>
+
+          <div id="text-topic-matched-articles-preview" style="border-color: var(--usumizuiro);" class="text-xs text-slate-600 bg-white border rounded-xl p-2.5 max-h-28 overflow-y-auto space-y-1"></div>
+        </div>
+      </div>
+
+      <div style="border-color: var(--usumizuiro);" class="flex items-center justify-end gap-2 border-t pt-4">
+        <button onclick="closeModal('modal-add-text-topic')" class="px-4 py-2 text-slate-500 hover:bg-slate-100 rounded-xl text-sm">取消</button>
+        <button onclick="submitNewTextTopic()" class="btn-misora px-6 py-2 font-bold rounded-xl text-sm">儲存主題</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 2：添加 / 編輯「單句」主題 ==================== -->
   <div id="modal-add-topic" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
     <div style="border-color: var(--mizuiro);" class="bg-white rounded-2xl border-2 max-w-xl w-full p-6 space-y-5 shadow-2xl my-8">
       <div style="border-color: var(--usumizuiro);" class="flex items-center justify-between border-b pb-3">
@@ -1492,6 +1587,23 @@
       }
     }
 
+    function isTextTopicConfig(cfg) {
+      return cfg && (
+        cfg.Sheet_Name === '__TEXT__' ||
+        (cfg.Hint_Cols_JSON && typeof cfg.Hint_Cols_JSON === 'object' && !Array.isArray(cfg.Hint_Cols_JSON) && cfg.Hint_Cols_JSON.sourceType === 'text')
+      );
+    }
+
+    function getTextTopicMeta(cfg) {
+      if (cfg && cfg.Hint_Cols_JSON && typeof cfg.Hint_Cols_JSON === 'object' && !Array.isArray(cfg.Hint_Cols_JSON)) {
+        return {
+          categories: Array.isArray(cfg.Hint_Cols_JSON.categories) ? cfg.Hint_Cols_JSON.categories : [],
+          articleIds: Array.isArray(cfg.Hint_Cols_JSON.articleIds) ? cfg.Hint_Cols_JSON.articleIds : []
+        };
+      }
+      return { categories: [], articleIds: [] };
+    }
+
     function renderHomeTopics() {
       const grid = document.getElementById('topics-grid');
       if (appState.configs.length === 0) {
@@ -1503,11 +1615,17 @@
         return;
       }
 
-      grid.innerHTML = appState.configs.map(cfg => `
+      grid.innerHTML = appState.configs.map(cfg => {
+        const isText = isTextTopicConfig(cfg);
+        const typeBadge = isText
+          ? `<span style="background-color: var(--usumizuiro); color: var(--ink-deep);" class="px-2 py-0.5 text-[11px] font-bold rounded-lg shrink-0">文本</span>`
+          : `<span style="background-color: var(--bg-tint); color: var(--misorairo); border: 1px solid var(--usumizuiro);" class="px-2 py-0.5 text-[11px] font-bold rounded-lg shrink-0">單句</span>`;
+        return `
         <div style="border-color: var(--usumizuiro);" class="bg-white rounded-2xl border-2 shadow-sm hover:shadow-md transition p-5 flex flex-col justify-between gap-4">
           <div class="flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 flex-1 min-w-0">
-              <input type="checkbox" class="topic-checkbox w-5 h-5 rounded accent-[#6894c8] cursor-pointer shrink-0" value="${cfg.Topic_ID}" data-sheet="${cfg.Sheet_Name}">
+            <div class="flex items-center gap-2.5 flex-1 min-w-0">
+              <input type="checkbox" class="topic-checkbox w-5 h-5 rounded accent-[#6894c8] cursor-pointer shrink-0" value="${cfg.Topic_ID}" data-sheet="${cfg.Sheet_Name}" data-type="${isText ? 'text' : 'sheet'}">
+              ${typeBadge}
               <h3 onclick="prepareTopicFilter('${cfg.Topic_ID}')" class="text-lg font-bold hover:text-[#6894c8] cursor-pointer transition truncate" title="${escapeHtml(cfg.Topic_Name)}">
                 ${escapeHtml(cfg.Topic_Name)}
               </h3>
@@ -1527,7 +1645,8 @@
             進入複習 →
           </button>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function openRevisionsModal() {
@@ -1564,11 +1683,19 @@
       }
     }
 
-    async function openAddTopicModal() {
+    let cachedArticleLibrary = [];
+    let editingTextTopicId = null;
+
+    function openAddTopicModal() {
+      if (!GAS_URL) return openApiModal();
+      openModal('modal-topic-type');
+    }
+
+    async function openAddSentenceTopicModal() {
       if (!GAS_URL) return openApiModal();
       editingTopicId = null;
       tempSheetCards = [];
-      document.getElementById('topic-modal-title').textContent = '➕ 添加複習主題';
+      document.getElementById('topic-modal-title').textContent = '➕ 添加單句複習主題';
       setLoading(true);
       try {
         const sheets = await callGasGet({ action: 'getSheets' });
@@ -1585,12 +1712,182 @@
       }
     }
 
+    async function openAddTextTopicModal(presetCfg) {
+      if (!GAS_URL) return openApiModal();
+      editingTextTopicId = presetCfg ? presetCfg.Topic_ID : null;
+      document.getElementById('text-topic-modal-title').textContent = presetCfg ? '✏️ 編輯文本複習主題' : '📄 添加文本複習主題';
+      document.getElementById('text-topic-name').value = presetCfg ? presetCfg.Topic_Name : '';
+      setLoading(true);
+      try {
+        const res = await callGasGet({ action: 'getArticleLibrary' });
+        cachedArticleLibrary = res.articles || [];
+        renderTextSyncErrors(res.errors || []);
+        const presetMeta = presetCfg ? getTextTopicMeta(presetCfg) : { categories: [] };
+        renderTextTopicCategoryColumns(presetMeta.categories);
+        openModal('modal-add-text-topic');
+      } catch (err) {
+        alert('載入文章索引失敗：' + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function forceSyncArticleLibrary() {
+      setLoading(true);
+      try {
+        const selectedBefore = Array.from(document.querySelectorAll('.text-cat-cb:checked')).map(cb => cb.value);
+        const res = await callGasGet({ action: 'syncArticles', force: 'true' });
+        cachedArticleLibrary = res.articles || [];
+        renderTextSyncErrors(res.errors || []);
+        renderTextTopicCategoryColumns(selectedBefore);
+      } catch (err) {
+        alert('重新同步 TXT 索引失敗：' + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function renderTextSyncErrors(errors) {
+      const box = document.getElementById('text-sync-error-box');
+      if (!box) return;
+      if (!errors || errors.length === 0) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      box.innerHTML = `<div class="font-bold">⚠️ 以下 TXT 文章解析發生錯誤（已嚴格中止載入該篇）：</div>` +
+        errors.map(e => `<div>• [${escapeHtml(e.fileKey || '')}] <strong>${escapeHtml(e.articleId || '')}</strong>（${escapeHtml(e.sentenceNo || '-')}）：${escapeHtml(e.reason || '')}</div>`).join('');
+    }
+
+    function renderTextTopicCategoryColumns(selectedCategories) {
+      const listContainer = document.getElementById('text-topic-category-list');
+      const selectedSet = new Set(selectedCategories || []);
+      const columnSets = [];
+
+      cachedArticleLibrary.forEach(art => {
+        const rawCat = String(art.Category || '').trim();
+        const tokens = rawCat
+          ? rawCat.split(/[,，]/).map(s => s.trim()).filter(Boolean)
+          : ['__EMPTY__'];
+        tokens.forEach((tok, idx) => {
+          if (!columnSets[idx]) columnSets[idx] = new Set();
+          columnSets[idx].add(tok);
+        });
+      });
+
+      if (columnSets.length === 0) {
+        listContainer.innerHTML = `<div class="text-xs text-slate-400 py-2">尚無文章索引，請先於試算表 TextFiles 登錄 TXT 檔案。</div>`;
+        updateTextTopicMatchedPreview();
+        return;
+      }
+
+      listContainer.innerHTML = columnSets.map(valSet => {
+        const itemsHtml = Array.from(valSet).map(val => {
+          const labelText = val === '__EMPTY__' ? '（空白）' : val;
+          const isChecked = selectedSet.has(val) ? 'checked' : '';
+          return `
+            <label style="border-color: var(--usumizuiro);" class="flex items-center gap-2 cursor-pointer bg-white px-2.5 py-1.5 rounded-lg border hover:bg-[#f3f9fb] whitespace-nowrap">
+              <input type="checkbox" value="${escapeHtml(val)}" ${isChecked} onchange="handleTextTopicCategoryChange()" class="text-cat-cb rounded accent-[#6894c8] shrink-0">
+              <span class="text-xs font-medium" title="${escapeHtml(labelText)}">${escapeHtml(labelText)}</span>
+            </label>
+          `;
+        }).join('');
+        return `<div class="flex flex-col gap-1.5 shrink-0 min-w-[115px]">${itemsHtml}</div>`;
+      }).join('');
+
+      updateTextTopicMatchedPreview();
+    }
+
+    function toggleAllTextTopicCategories(checked) {
+      document.querySelectorAll('.text-cat-cb').forEach(cb => cb.checked = checked);
+      updateTextTopicMatchedPreview();
+    }
+
+    function handleTextTopicCategoryChange() {
+      const checkedLabels = Array.from(document.querySelectorAll('.text-cat-cb:checked')).map(cb => cb.value === '__EMPTY__' ? '空白' : cb.value);
+      const nameInput = document.getElementById('text-topic-name');
+      if (nameInput && !editingTextTopicId && checkedLabels.length > 0 && (!nameInput.value.trim() || nameInput.dataset.autoNamed === '1')) {
+        nameInput.value = checkedLabels.join(' + ');
+        nameInput.dataset.autoNamed = '1';
+      }
+      updateTextTopicMatchedPreview();
+    }
+
+    function getMatchedArticlesForTextModal() {
+      const selected = Array.from(document.querySelectorAll('.text-cat-cb:checked')).map(cb => cb.value);
+      if (selected.length === 0) return [...cachedArticleLibrary];
+      return cachedArticleLibrary.filter(art => {
+        const rawCat = String(art.Category || '').trim();
+        const tokens = rawCat ? rawCat.split(/[,，]/).map(s => s.trim()).filter(Boolean) : ['__EMPTY__'];
+        const tokenSet = new Set(tokens);
+        return selected.every(req => tokenSet.has(req));
+      });
+    }
+
+    function updateTextTopicMatchedPreview() {
+      const matched = getMatchedArticlesForTextModal();
+      const countEl = document.getElementById('text-topic-article-match-count');
+      if (countEl) countEl.textContent = matched.length;
+      const previewEl = document.getElementById('text-topic-matched-articles-preview');
+      if (!previewEl) return;
+      if (matched.length === 0) {
+        previewEl.innerHTML = `<span class="text-rose-600 font-medium">沒有同時符合所有勾選標籤的文章。</span>`;
+      } else {
+        previewEl.innerHTML = matched.map(a =>
+          `<div class="truncate">• <strong>${escapeHtml(a.ArticleID)}</strong>：${escapeHtml(a['Article Title'] || '')} <span class="text-slate-400">(${escapeHtml(a.Category || '無分類')})</span></div>`
+        ).join('');
+      }
+    }
+
+    async function submitNewTextTopic() {
+      const topicName = document.getElementById('text-topic-name').value.trim();
+      const categories = Array.from(document.querySelectorAll('.text-cat-cb:checked')).map(cb => cb.value);
+      const matched = getMatchedArticlesForTextModal();
+
+      if (!topicName) {
+        alert('請輸入文本主題名稱！');
+        return;
+      }
+      if (matched.length === 0) {
+        alert('目前勾選的標籤沒有符合任何文章，請調整勾選條件！');
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const actionName = editingTextTopicId ? 'updateConfig' : 'saveConfig';
+        const configPayload = {
+          sourceType: 'text',
+          topicName: topicName,
+          categories: categories,
+          articleIds: []
+        };
+        if (editingTextTopicId) configPayload.topicId = editingTextTopicId;
+
+        appState.configs = await callGasPost({
+          action: actionName,
+          config: configPayload
+        });
+        editingTextTopicId = null;
+        closeModal('modal-add-text-topic');
+        renderHomeTopics();
+      } catch (err) {
+        alert('儲存文本主題失敗：' + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
     async function openEditTopicModal(topicId) {
       if (!GAS_URL) return openApiModal();
       const cfg = appState.configs.find(c => String(c.Topic_ID) === String(topicId));
       if (!cfg) return;
+      if (isTextTopicConfig(cfg)) {
+        return openAddTextTopicModal(cfg);
+      }
       editingTopicId = cfg.Topic_ID;
-      document.getElementById('topic-modal-title').textContent = '✏️ 編輯複習主題';
+      document.getElementById('topic-modal-title').textContent = '✏️ 編輯單句複習主題';
       setLoading(true);
       try {
         const sheets = await callGasGet({ action: 'getSheets' });
@@ -1773,9 +2070,20 @@
       try {
         let allCardIds = [];
         for (const cb of checked) {
-          const sheetName = cb.dataset.sheet;
-          const res = await callGasGet({ action: 'getCards', sheetName });
-          allCardIds.push(...res.cards.map(c => c._id));
+          const cfg = appState.configs.find(c => String(c.Topic_ID) === String(cb.value));
+          if (cfg && isTextTopicConfig(cfg)) {
+            const meta = getTextTopicMeta(cfg);
+            const res = await callGasGet({
+              action: 'getTextCards',
+              categoriesJson: JSON.stringify(meta.categories || []),
+              articleIdsJson: JSON.stringify(meta.articleIds || [])
+            });
+            allCardIds.push(...(res.cards || []).map(c => c._id));
+          } else {
+            const sheetName = cb.dataset.sheet;
+            const res = await callGasGet({ action: 'getCards', sheetName });
+            allCardIds.push(...res.cards.map(c => c._id));
+          }
         }
         await callGasPost({ action: 'clearProgress', cardIds: allCardIds });
         allCardIds.forEach(id => delete appState.progress[id]);
@@ -1793,6 +2101,54 @@
 
       setLoading(true);
       try {
+        if (isTextTopicConfig(topic)) {
+          const meta = getTextTopicMeta(topic);
+          const res = await callGasGet({
+            action: 'getTextCards',
+            categoriesJson: JSON.stringify(meta.categories || []),
+            articleIdsJson: JSON.stringify(meta.articleIds || [])
+          });
+
+          currentStudy.topic = topic;
+          currentStudy.headers = ['日文', '中文', '分類'];
+          currentStudy.allValidCards = (res.cards || []).map(c => ({
+            ...c,
+            _sourceType: 'text',
+            _colC: c._articleId ? `${c._articleId} (${c._articleTitle || ''})` : (c._category || '')
+          }));
+
+          document.getElementById('filter-topic-title').textContent = topic.Topic_Name;
+
+          const customColSelect = document.getElementById('filter-custom-col');
+          customColSelect.innerHTML = `<option value="">不限欄位</option><option value="__COL_C__">文章篇目</option>`;
+          document.getElementById('filter-custom-values-wrapper').classList.add('hidden');
+
+          const warnBox = document.getElementById('format-warning-box');
+          if (res.errors && res.errors.length > 0) {
+            warnBox.classList.remove('hidden');
+            warnBox.innerHTML = `⚠️ 以下文章解析驗證錯誤已中止載入：<br>` +
+              res.errors.map(e => `• [${escapeHtml(e.fileKey || '')}] <strong>${escapeHtml(e.articleId || '')}</strong>（${escapeHtml(e.sentenceNo || '-')}）：${escapeHtml(e.reason || '')}`).join('<br>');
+          } else {
+            warnBox.classList.add('hidden');
+          }
+
+          document.getElementById('summary-filter-unit').textContent = '不限欄位';
+          const defaultStatusRadio = document.querySelector('input[name="learningStatus"][value="default"]');
+          if (defaultStatusRadio) defaultStatusRadio.checked = true;
+          document.getElementById('summary-filter-status').textContent = '原始';
+          const firstOrderRadio = document.querySelector('input[name="filterMode"][value="sheet_order"]');
+          if (firstOrderRadio) firstOrderRadio.checked = true;
+          document.getElementById('summary-filter-order').textContent = '原始';
+          ['unit', 'status', 'order', 'mode'].forEach(k => {
+            document.getElementById(`panel-filter-${k}`)?.classList.add('hidden');
+            const chev = document.getElementById(`chevron-filter-${k}`);
+            if (chev) chev.textContent = '▾';
+          });
+          updateFilterMatchCount();
+          switchView('filter');
+          return;
+        }
+
         const res = await callGasGet({ action: 'getCards', sheetName: topic.Sheet_Name });
         const validCards = [];
         const invalidRows = [];
@@ -2044,6 +2400,37 @@
 
       setLoading(true);
       try {
+        if (isTextTopicConfig(topic)) {
+          const meta = getTextTopicMeta(topic);
+          const res = await callGasGet({
+            action: 'getTextCards',
+            categoriesJson: JSON.stringify(meta.categories || []),
+            articleIdsJson: JSON.stringify(meta.articleIds || [])
+          });
+          const validCards = res.cards || [];
+          if (validCards.length === 0) {
+            alert('此文本主題目前沒有可練習的卡片！');
+            return;
+          }
+          currentStudy.topic = topic;
+          currentStudy.headers = ['日文', '中文', '分類'];
+          currentStudy.allValidCards = validCards;
+          currentStudy.queue = validCards;
+
+          let startIndex = 0;
+          if (appState.travel.lastTopicId === topic.Topic_ID && appState.travel.lastCardId) {
+            const foundIdx = validCards.findIndex(c => c._id === appState.travel.lastCardId);
+            if (foundIdx !== -1) startIndex = foundIdx;
+          }
+
+          currentStudy.currentIndex = startIndex;
+          currentStudy.retryCount = 0;
+          currentStudy.hasFirstFailed = false;
+          switchView('study');
+          renderCurrentFlashcard();
+          return;
+        }
+
         const res = await callGasGet({ action: 'getCards', sheetName: topic.Sheet_Name });
         const validCards = [];
         const clozeRegex = /^(.*?)\[(.+?)\](.*)$/;
@@ -2186,33 +2573,73 @@
       const useGhostHint = currentStudy.assistMode === 'warmup' || currentStudy.assistMode === 'assist';
       const placeholderText = useGhostHint ? card._answer : '請輸入...';
       const inputBgColor = useGhostHint ? '#f1f5f9' : 'var(--front-light)';
+      const isTextCard = card._sourceType === 'text';
+
+      const textPromptBox = document.getElementById('text-study-prompt-box');
+      if (isTextCard) {
+        textPromptBox.classList.remove('hidden');
+        document.getElementById('text-study-article-badge').textContent = `${card._articleId}・${card._articleTitle || ''}`;
+        document.getElementById('text-study-sentence-badge').textContent = card._sentenceLabel || '';
+        document.getElementById('text-study-zh-prompt').textContent = card._zh || '';
+      } else {
+        textPromptBox.classList.add('hidden');
+      }
 
       const qArea = document.getElementById('card-question-area');
-      const inputWidth = Math.max(card._answer.length * 1.4, 5);
+      const inputWidth = isTextCard && !card._hasBracket
+        ? Math.min(Math.max(card._answer.length * 1.35, 10), 22)
+        : Math.max(card._answer.length * 1.4, 5);
+
+      const prefixHtml = escapeHtml(card._prefix).replace(/\n/g, '<br>');
+      const suffixHtml = escapeHtml(card._suffix).replace(/\n/g, '<br>');
+
       qArea.innerHTML = `
-        <span>${escapeHtml(card._prefix)}</span>
+        <span class="whitespace-pre-line">${prefixHtml}</span>
         <input type="text" id="cloze-input" autocomplete="off"
-          style="width: ${inputWidth}em; border-color: var(--front-accent); background-color: ${inputBgColor}; color: var(--ink-deep);"
+          style="width: ${inputWidth}em; max-width: 100%; border-color: var(--front-accent); background-color: ${inputBgColor}; color: var(--ink-deep);"
           onclick="event.stopPropagation()"
           ondblclick="event.stopPropagation()"
           onkeydown="if(event.key==='Enter'){ event.stopPropagation(); submitClozeAnswer(event); }"
           class="border-b-4 px-2 py-1 text-center focus:outline-none rounded-t-lg font-bold"
           placeholder="${escapeHtml(placeholderText)}">
-        <span>${escapeHtml(card._suffix)}</span>
+        <span class="whitespace-pre-line">${suffixHtml}</span>
       `;
 
-      const hintCols = topic.Hint_Cols_JSON || [];
       const hintsArea = document.getElementById('card-hints-area');
       const hintBtn = document.getElementById('btn-toggle-hints');
       hintsArea.classList.add('hidden');
-      if (hintCols.length > 0) {
+
+      if (isTextCard) {
+        const prevAnsweredSameArticle = currentStudy.queue
+          .slice(0, currentStudy.currentIndex)
+          .filter(prevCard => prevCard._sourceType === 'text' && prevCard._articleId === card._articleId);
+
         if (hintBtn) hintBtn.classList.remove('hidden');
-        hintsArea.innerHTML = hintCols.map(col =>
-          `<div><span class="font-bold text-slate-600">${col}：</span><span>${card[col] || '—'}</span></div>`
-        ).join('');
+        if (prevAnsweredSameArticle.length === 0) {
+          hintsArea.innerHTML = `<div class="text-xs text-slate-500">本篇（${escapeHtml(card._articleId)}）尚無已作答的上下文句子。</div>`;
+        } else {
+          hintsArea.innerHTML = `
+            <div class="text-xs font-bold mb-1.5" style="color: var(--front-accent);">📖 本篇（${escapeHtml(card._articleId)}）已作答日文句子：</div>
+            <div class="space-y-1.5 japanese-text leading-relaxed">
+              ${prevAnsweredSameArticle.map(p => `
+                <div class="whitespace-pre-line border-b border-black/5 pb-1 last:border-b-0 last:pb-0">
+                  <span class="text-xs font-bold opacity-60 mr-1.5">${escapeHtml(p._sentenceLabel || '')}</span>${escapeHtml(p._jpFull || '')}
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }
       } else {
-        if (hintBtn) hintBtn.classList.add('hidden');
-        hintsArea.innerHTML = '';
+        const hintCols = Array.isArray(topic.Hint_Cols_JSON) ? topic.Hint_Cols_JSON : [];
+        if (hintCols.length > 0) {
+          if (hintBtn) hintBtn.classList.remove('hidden');
+          hintsArea.innerHTML = hintCols.map(col =>
+            `<div><span class="font-bold text-slate-600">${escapeHtml(col)}：</span><span class="whitespace-pre-line">${escapeHtml(card[col] || '—')}</span></div>`
+          ).join('');
+        } else {
+          if (hintBtn) hintBtn.classList.add('hidden');
+          hintsArea.innerHTML = '';
+        }
       }
 
       setTimeout(() => {
@@ -2306,7 +2733,9 @@
       document.getElementById('card-back').classList.remove('hidden');
       syncFlashcardContainerBorder();
 
-      updateFlagButtonState(topic.Sheet_Name, card._rowIndex);
+      const revSheetKey = card._sourceType === 'text' ? (card._fileKey || card._articleId) : topic.Sheet_Name;
+      const revRowKey = card._sourceType === 'text' ? `${card._articleId}:${card._sentenceLabel}` : card._rowIndex;
+      updateFlagButtonState(revSheetKey, revRowKey);
 
       const toggleBtn = document.getElementById('btn-result-toggle');
       const banner = document.getElementById('result-banner');
@@ -2355,21 +2784,33 @@
         rBadge.style.color = '#ffffff';
       }
 
+      const backPrefixHtml = escapeHtml(card._prefix).replace(/\n/g, '<br>');
+      const backAnsHtml = escapeHtml(card._answer).replace(/\n/g, '<br>');
+      const backSuffixHtml = escapeHtml(card._suffix).replace(/\n/g, '<br>');
       document.getElementById('back-full-sentence').innerHTML =
-        `${escapeHtml(card._prefix)}<span style="color: var(--back-accent);" class="underline decoration-2 mx-0.5">${escapeHtml(card._answer)}</span>${escapeHtml(card._suffix)}`;
+        `${backPrefixHtml}<span style="color: var(--back-accent);" class="underline decoration-2 mx-0.5">${backAnsHtml}</span>${backSuffixHtml}`;
 
-      const ansCols = topic.Answer_Cols_JSON || [];
       const ansArea = document.getElementById('card-answers-area');
       const ansBtn = document.getElementById('btn-toggle-answers');
       ansArea.classList.add('hidden');
-      if (ansCols.length > 0) {
+
+      if (card._sourceType === 'text') {
         if (ansBtn) ansBtn.classList.remove('hidden');
-        ansArea.innerHTML = ansCols.map(col =>
-          `<div><span class="font-bold text-slate-600">${col}：</span><span>${card[col] || '—'}</span></div>`
-        ).join('');
+        ansArea.innerHTML = `
+          <div><span class="font-bold text-slate-600">中文翻譯：</span><span class="whitespace-pre-line">${escapeHtml(card._zh || '—')}</span></div>
+          <div><span class="font-bold text-slate-600">文章來源：</span><span>${escapeHtml(card._articleId || '')}（${escapeHtml(card._articleTitle || '')} / ${escapeHtml(card._sentenceLabel || '')}）</span></div>
+        `;
       } else {
-        if (ansBtn) ansBtn.classList.add('hidden');
-        ansArea.innerHTML = '';
+        const ansCols = Array.isArray(topic.Answer_Cols_JSON) ? topic.Answer_Cols_JSON : [];
+        if (ansCols.length > 0) {
+          if (ansBtn) ansBtn.classList.remove('hidden');
+          ansArea.innerHTML = ansCols.map(col =>
+            `<div><span class="font-bold text-slate-600">${escapeHtml(col)}：</span><span class="whitespace-pre-line">${escapeHtml(card[col] || '—')}</span></div>`
+          ).join('');
+        } else {
+          if (ansBtn) ansBtn.classList.add('hidden');
+          ansArea.innerHTML = '';
+        }
       }
 
       Promise.all([
