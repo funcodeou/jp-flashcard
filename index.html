@@ -731,12 +731,7 @@
         </div>
 
         <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <label class="block font-bold">2. 選擇 Category 標籤（須同時符合所有勾選）</label>
-            <button type="button" onclick="forceSyncArticleLibrary()" style="color: var(--misorairo);" class="text-xs font-bold hover:underline flex items-center gap-1">
-              <span>🔄 重新同步 TXT 索引</span>
-            </button>
-          </div>
+          <label class="block font-bold">2. 選擇 Category 標籤</label>
 
           <div id="text-topic-category-wrapper" style="background-color: var(--bg-tint); border-color: var(--usumizuiro);" class="border rounded-xl p-3 space-y-2">
             <div class="flex items-center justify-between text-xs text-slate-500 border-b pb-1.5">
@@ -747,8 +742,6 @@
             </div>
             <div id="text-topic-category-list" class="max-h-48 overflow-x-auto overflow-y-auto flex items-start gap-2.5 text-sm pt-1 pb-2"></div>
           </div>
-
-          <div id="text-topic-matched-articles-preview" style="border-color: var(--usumizuiro);" class="text-xs text-slate-600 bg-white border rounded-xl p-2.5 max-h-28 overflow-y-auto space-y-1"></div>
         </div>
       </div>
 
@@ -1617,15 +1610,11 @@
 
       grid.innerHTML = appState.configs.map(cfg => {
         const isText = isTextTopicConfig(cfg);
-        const typeBadge = isText
-          ? `<span style="background-color: var(--usumizuiro); color: var(--ink-deep);" class="px-2 py-0.5 text-[11px] font-bold rounded-lg shrink-0">文本</span>`
-          : `<span style="background-color: var(--bg-tint); color: var(--misorairo); border: 1px solid var(--usumizuiro);" class="px-2 py-0.5 text-[11px] font-bold rounded-lg shrink-0">單句</span>`;
         return `
         <div style="border-color: var(--usumizuiro);" class="bg-white rounded-2xl border-2 shadow-sm hover:shadow-md transition p-5 flex flex-col justify-between gap-4">
           <div class="flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5 flex-1 min-w-0">
+            <div class="flex items-center gap-3 flex-1 min-w-0">
               <input type="checkbox" class="topic-checkbox w-5 h-5 rounded accent-[#6894c8] cursor-pointer shrink-0" value="${cfg.Topic_ID}" data-sheet="${cfg.Sheet_Name}" data-type="${isText ? 'text' : 'sheet'}">
-              ${typeBadge}
               <h3 onclick="prepareTopicFilter('${cfg.Topic_ID}')" class="text-lg font-bold hover:text-[#6894c8] cursor-pointer transition truncate" title="${escapeHtml(cfg.Topic_Name)}">
                 ${escapeHtml(cfg.Topic_Name)}
               </h3>
