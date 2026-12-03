@@ -252,7 +252,7 @@
                 </span>
                 <div class="min-w-0">
                   <div class="font-bold text-sm" style="color: var(--ink-deep);">學習狀態</div>
-                  <div id="summary-filter-status" style="color: var(--misorairo);" class="text-xs font-bold truncate mt-0.5">原始</div>
+                  <div id="summary-filter-status" style="color: var(--misorairo);" class="text-xs font-bold truncate mt-0.5">未練習優先</div>
                 </div>
               </div>
               <span id="chevron-filter-status" class="text-slate-400 text-xs font-bold shrink-0">▾</span>
@@ -260,11 +260,11 @@
 
             <div id="panel-filter-status" class="hidden p-4 bg-white border-t space-y-2" style="border-color: var(--usumizuiro);">
               <label style="border-color: var(--usumizuiro);" class="flex items-center gap-3 p-2.5 border rounded-xl cursor-pointer hover:bg-[#f3f9fb]">
-                <input type="radio" name="learningStatus" value="default" checked onchange="handleLearningStatusChange()" class="w-4 h-4 accent-[#6894c8]">
+                <input type="radio" name="learningStatus" value="default" onchange="handleLearningStatusChange()" class="w-4 h-4 accent-[#6894c8]">
                 <span class="font-medium text-sm">原始</span>
               </label>
               <label style="border-color: var(--usumizuiro);" class="flex items-center gap-3 p-2.5 border rounded-xl cursor-pointer hover:bg-[#f3f9fb]">
-                <input type="radio" name="learningStatus" value="unpracticed_first" onchange="handleLearningStatusChange()" class="w-4 h-4 accent-[#6894c8]">
+                <input type="radio" name="learningStatus" value="unpracticed_first" checked onchange="handleLearningStatusChange()" class="w-4 h-4 accent-[#6894c8]">
                 <span class="font-medium text-sm">未練習優先</span>
               </label>
               <label style="border-color: var(--usumizuiro);" class="flex items-center gap-3 p-2.5 border rounded-xl cursor-pointer hover:bg-[#f3f9fb]">
@@ -2122,9 +2122,9 @@
           }
 
           document.getElementById('summary-filter-unit').textContent = '不限欄位';
-          const defaultStatusRadio = document.querySelector('input[name="learningStatus"][value="default"]');
+          const defaultStatusRadio = document.querySelector('input[name="learningStatus"][value="unpracticed_first"]');
           if (defaultStatusRadio) defaultStatusRadio.checked = true;
-          document.getElementById('summary-filter-status').textContent = '原始';
+          document.getElementById('summary-filter-status').textContent = '未練習優先';
           const firstOrderRadio = document.querySelector('input[name="filterMode"][value="sheet_order"]');
           if (firstOrderRadio) firstOrderRadio.checked = true;
           document.getElementById('summary-filter-order').textContent = '原始';
@@ -2200,9 +2200,9 @@
         }
 
         document.getElementById('summary-filter-unit').textContent = '不限欄位';
-        const defaultStatusRadio = document.querySelector('input[name="learningStatus"][value="default"]');
+        const defaultStatusRadio = document.querySelector('input[name="learningStatus"][value="unpracticed_first"]');
         if (defaultStatusRadio) defaultStatusRadio.checked = true;
-        document.getElementById('summary-filter-status').textContent = '原始';
+        document.getElementById('summary-filter-status').textContent = '未練習優先';
         const firstOrderRadio = document.querySelector('input[name="filterMode"][value="sheet_order"]');
         if (firstOrderRadio) firstOrderRadio.checked = true;
         document.getElementById('summary-filter-order').textContent = '原始';
@@ -2580,24 +2580,37 @@
       }
 
       const qArea = document.getElementById('card-question-area');
-      const inputWidth = isTextCard && !card._hasBracket
-        ? Math.min(Math.max(card._answer.length * 1.35, 10), 22)
-        : Math.max(card._answer.length * 1.4, 5);
-
       const prefixHtml = escapeHtml(card._prefix).replace(/\n/g, '<br>');
       const suffixHtml = escapeHtml(card._suffix).replace(/\n/g, '<br>');
 
-      qArea.innerHTML = `
-        <span class="whitespace-pre-line">${prefixHtml}</span>
-        <input type="text" id="cloze-input" autocomplete="off"
-          style="width: ${inputWidth}em; max-width: 100%; border-color: var(--front-accent); background-color: ${inputBgColor}; color: var(--ink-deep);"
-          onclick="event.stopPropagation()"
-          ondblclick="event.stopPropagation()"
-          onkeydown="if(event.key==='Enter'){ event.stopPropagation(); submitClozeAnswer(event); }"
-          class="border-b-4 px-2 py-1 text-center focus:outline-none rounded-t-lg font-bold"
-          placeholder="${escapeHtml(placeholderText)}">
-        <span class="whitespace-pre-line">${suffixHtml}</span>
-      `;
+      if (isTextCard) {
+        const lineCount = Math.max(2, Math.min(6, (card._answer.match(/\n/g) || []).length + Math.ceil(card._answer.length / 22)));
+        qArea.innerHTML = `
+          ${prefixHtml ? `<span class="whitespace-pre-line w-full text-center">${prefixHtml}</span>` : ''}
+          <textarea id="cloze-input" rows="${lineCount}" autocomplete="off"
+            style="width: 100%; border-color: var(--front-accent); background-color: ${inputBgColor}; color: var(--ink-deep); overflow-y: hidden;"
+            onclick="event.stopPropagation()"
+            ondblclick="event.stopPropagation()"
+            oninput="autoResizeClozeTextarea(this)"
+            onkeydown="if(event.key==='Enter' && (event.ctrlKey || event.metaKey)){ event.preventDefault(); event.stopPropagation(); submitClozeAnswer(event); }"
+            class="w-full border-b-4 px-3 py-2 text-center focus:outline-none rounded-t-lg font-bold resize-none leading-relaxed"
+            placeholder="${escapeHtml(placeholderText)}"></textarea>
+          ${suffixHtml ? `<span class="whitespace-pre-line w-full text-center">${suffixHtml}</span>` : ''}
+        `;
+      } else {
+        const inputWidth = Math.max(card._answer.length * 1.4, 5);
+        qArea.innerHTML = `
+          <span class="whitespace-pre-line">${prefixHtml}</span>
+          <input type="text" id="cloze-input" autocomplete="off"
+            style="width: ${inputWidth}em; max-width: 100%; border-color: var(--front-accent); background-color: ${inputBgColor}; color: var(--ink-deep);"
+            onclick="event.stopPropagation()"
+            ondblclick="event.stopPropagation()"
+            onkeydown="if(event.key==='Enter'){ event.stopPropagation(); submitClozeAnswer(event); }"
+            class="border-b-4 px-2 py-1 text-center focus:outline-none rounded-t-lg font-bold"
+            placeholder="${escapeHtml(placeholderText)}">
+          <span class="whitespace-pre-line">${suffixHtml}</span>
+        `;
+      }
 
       const hintsArea = document.getElementById('card-hints-area');
       const hintBtn = document.getElementById('btn-toggle-hints');
@@ -2646,7 +2659,10 @@
 
       setTimeout(() => {
         const inputEl = document.getElementById('cloze-input');
-        if (inputEl) inputEl.focus();
+        if (inputEl) {
+          if (inputEl.tagName === 'TEXTAREA') autoResizeClozeTextarea(inputEl);
+          inputEl.focus();
+        }
       }, 50);
 
       appState.travel.lastTopicId = topic.Topic_ID;
@@ -2662,10 +2678,11 @@
       // 標記本局已使用「展示並自動填入答案」：本局不再計算一般答對/答錯分數，也不計入練習/答對/答錯統計
       card._usedRevealAnswerInRound = true;
 
-      // 1. 自動在填空輸入框中填上正確答案
+      // 1. 自動在填空輸入框中填上正確答案（若為多行 textarea 同步自適應撐開高度）
       const inputEl = document.getElementById('cloze-input');
       if (inputEl) {
         inputEl.value = card._answer;
+        if (inputEl.tagName === 'TEXTAREA') autoResizeClozeTextarea(inputEl);
         inputEl.focus();
       }
 
@@ -2715,9 +2732,15 @@
       renderCurrentFlashcard();
     }
 
+    function autoResizeClozeTextarea(el) {
+      if (!el || el.tagName !== 'TEXTAREA') return;
+      el.style.height = 'auto';
+      el.style.height = Math.max(el.scrollHeight, 64) + 'px';
+    }
+
     function handleCardBackgroundDblClick(event) {
       if (currentStudy.isAnswered) return;
-      if (event.target.tagName === 'INPUT' || event.target.tagName === 'BUTTON') return;
+      if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA' || event.target.tagName === 'BUTTON') return;
       evaluateAnswer('', true);
     }
 
