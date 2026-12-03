@@ -2320,13 +2320,16 @@
     function getFilteredCardList() {
       const customCol = document.getElementById('filter-custom-col').value;
       let list = [...currentStudy.allValidCards];
+      const isTextTopic = currentStudy.topic && isTextTopicConfig(currentStudy.topic);
 
       if (customCol) {
         const selectedVals = Array.from(document.querySelectorAll('.filter-val-cb:checked')).map(cb => cb.value);
         if (selectedVals.length > 0) {
           list = list.filter(card => {
             const tokenSet = new Set(extractUniqueCommaTokens(card, customCol));
-            return selectedVals.every(reqTag => tokenSet.has(reqTag));
+            return isTextTopic
+              ? selectedVals.some(reqTag => tokenSet.has(reqTag))
+              : selectedVals.every(reqTag => tokenSet.has(reqTag));
           });
         }
       }
