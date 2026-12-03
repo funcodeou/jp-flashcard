@@ -451,12 +451,11 @@
               <button type="button" id="btn-reveal-fill-answer" onclick="revealAndFillFrontAnswer(event)" ondblclick="event.stopPropagation()"
                 style="background-color: var(--front-light); border-color: var(--front-pale); color: var(--front-ink);"
                 class="w-9 h-9 rounded-xl border transition flex items-center justify-center shadow-xs hover:opacity-90"
-                title="展示答案並自動填入填空（每張卡片限加 0.1 km 一次）">
+                title="自動填入答案（每張卡片限加 0.1 km 一次）">
                 <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1v.2h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
               </button>
             </div>
             <div id="card-hints-area" style="background-color: var(--front-light); border-color: var(--front-pale);" class="hidden rounded-xl p-4 space-y-1.5 text-sm border select-text transition-colors"></div>
-            <div id="card-front-answer-reveal" style="background-color: var(--front-light); border-color: var(--front-pale); color: var(--front-ink);" class="hidden rounded-xl p-4 space-y-1.5 text-sm border select-text transition-colors"></div>
           </div>
         </div>
 
@@ -990,7 +989,7 @@
           <h4 style="color: var(--misorairo);" class="font-bold">4. 出題卡與答案卡操作說明</h4>
           <ul class="list-disc pl-5 space-y-1 text-xs">
             <li><strong>出題中卡片：</strong>點擊播放按鈕（▶）或按 <code>Enter</code> 送出答案；<strong>在卡片空白處按兩下（雙擊）</strong>可直接翻至答案揭曉卡片（計為答錯）。</li>
-            <li><strong>展示並自動填入答案（💡 燈泡圖示）：</strong>適用於單句與文本的出題卡片，點擊後會在正面展開答案並自動將正確答案填入填空框（卡片仍停留在「出題中」正面）。<strong>一旦按下此按鈕，該局只能以 +0.1 km 計算（每張卡片限加一次），不能再計算一般答對的分數，且該題不會計入答對或答錯紀錄。</strong></li>
+            <li><strong>自動填入答案（💡 燈泡圖示）：</strong>適用於單句與文本的出題卡片，點擊後會自動將正確答案填入填空框（卡片仍停留在「出題中」正面）。<strong>一旦按下此按鈕，該局只能以 +0.1 km 計算（每張卡片限加一次），不能再計算一般答對的分數，且該題不會計入答對或答錯紀錄。</strong></li>
             <li><strong>文本／會話出題提示規則：</strong>文本（會話／閱讀）卡片在任何作答模式下，輸入框皆不顯示灰底答案提示。</li>
             <li><strong>答案揭曉卡片：</strong>左側並排<strong>重答（🔄）</strong>與<strong>下一張（→）</strong>純圖示按鈕；右側為<strong>醒目綠色（答對）／紅色（答錯）圓形狀態圖示</strong>，點擊可展開／收合本次作答對比與里程變化詳情。</li>
           </ul>
@@ -2614,12 +2613,7 @@
 
       const hintsArea = document.getElementById('card-hints-area');
       const hintBtn = document.getElementById('btn-toggle-hints');
-      const frontAnsReveal = document.getElementById('card-front-answer-reveal');
       hintsArea.classList.add('hidden');
-      if (frontAnsReveal) {
-        frontAnsReveal.classList.add('hidden');
-        frontAnsReveal.innerHTML = '';
-      }
 
       if (isTextCard) {
         const prevAnsweredSameArticle = currentStudy.queue
@@ -2675,7 +2669,7 @@
       const topic = currentStudy.topic;
       if (!card || !topic) return;
 
-      // 標記本局已使用「展示並自動填入答案」：本局不再計算一般答對/答錯分數，也不計入練習/答對/答錯統計
+      // 標記本局已使用「自動填入答案」：本局不再計算一般答對/答錯分數，也不計入練習/答對/答錯統計
       card._usedRevealAnswerInRound = true;
 
       // 1. 自動在填空輸入框中填上正確答案（若為多行 textarea 同步自適應撐開高度）
@@ -2686,34 +2680,7 @@
         inputEl.focus();
       }
 
-      // 2. 在出題正面展示答案內容（依單句或文本呈現）
-      const revealBox = document.getElementById('card-front-answer-reveal');
-      if (revealBox) {
-        const prefixHtml = escapeHtml(card._prefix).replace(/\n/g, '<br>');
-        const ansHtml = escapeHtml(card._answer).replace(/\n/g, '<br>');
-        const suffixHtml = escapeHtml(card._suffix).replace(/\n/g, '<br>');
-        const fullSentenceHtml = `${prefixHtml}<span style="color: var(--front-accent);" class="underline decoration-2 mx-0.5">${ansHtml}</span>${suffixHtml}`;
-
-        if (card._sourceType === 'text') {
-          const zhHtml = escapeHtml(card._zh || '').replace(/\n/g, '<br>');
-          revealBox.innerHTML = `
-            <div class="japanese-text font-bold text-base leading-relaxed">${fullSentenceHtml}</div>
-            ${zhHtml ? `<div class="pt-1.5 border-t text-xs sm:text-sm leading-relaxed" style="border-color: var(--front-pale);">${zhHtml}</div>` : ''}
-          `;
-        } else {
-          const ansCols = Array.isArray(topic.Answer_Cols_JSON) ? topic.Answer_Cols_JSON : [];
-          const extraColsHtml = ansCols.map(col =>
-            `<div><span class="font-bold opacity-75">${escapeHtml(col)}：</span><span class="whitespace-pre-line">${escapeHtml(card[col] || '—')}</span></div>`
-          ).join('');
-          revealBox.innerHTML = `
-            <div class="japanese-text font-bold text-base leading-relaxed">${fullSentenceHtml}</div>
-            ${extraColsHtml ? `<div class="pt-1.5 border-t space-y-1 text-xs sm:text-sm" style="border-color: var(--front-pale);">${extraColsHtml}</div>` : ''}
-          `;
-        }
-        revealBox.classList.remove('hidden');
-      }
-
-      // 3. 每張卡片限加一次 +0.1 km，並保持停留在「出題中」正面
+      // 2. 每張卡片限加一次 +0.1 km，並保持停留在「出題中」正面
       if (!card._hasUsedRevealBonus) {
         card._hasUsedRevealBonus = true;
         const prevKm = Number(appState.travel.currentKm) || 0;
