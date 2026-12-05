@@ -439,9 +439,15 @@
             <div id="card-question-area" class="japanese-text text-xl md:text-2xl font-bold leading-relaxed flex flex-wrap items-center justify-center gap-1.5 select-text"></div>
           </div>
 
-          <!-- 左下角：提示欄位展開線條圖示鈕 + 展示並自動填入答案圖示鈕（+0.1 km，每卡限一次） -->
+          <!-- 左下角：知識點圖示鈕（最左側，有對應知識點才顯示）+ 提示欄位展開圖示鈕 + 自動填入答案圖示鈕 -->
           <div class="space-y-2.5 pt-1">
             <div class="flex items-center gap-2">
+              <button type="button" id="btn-toggle-kp-front" onclick="toggleKnowledgePanel('front', event)" ondblclick="event.stopPropagation()"
+                style="background-color: var(--front-light); border-color: var(--front-pale); color: var(--front-ink);"
+                class="hidden w-9 h-9 rounded-xl border transition flex items-center justify-center shadow-xs hover:opacity-90"
+                title="知識點複習">
+                <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              </button>
               <button type="button" id="btn-toggle-hints" onclick="toggleCardFields('front', event)" ondblclick="event.stopPropagation()"
                 style="background-color: var(--front-light); border-color: var(--front-pale); color: var(--front-ink);"
                 class="w-9 h-9 rounded-xl border transition flex items-center justify-center shadow-xs hover:opacity-90"
@@ -455,6 +461,7 @@
                 <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1v.2h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
               </button>
             </div>
+            <div id="card-kp-front-area" style="background-color: var(--front-light); border-color: var(--front-pale); color: var(--front-ink);" class="hidden rounded-xl p-4 space-y-2.5 text-sm border select-text transition-colors"></div>
             <div id="card-hints-area" style="background-color: var(--front-light); border-color: var(--front-pale);" class="hidden rounded-xl p-4 space-y-1.5 text-sm border select-text transition-colors"></div>
           </div>
         </div>
@@ -524,14 +531,23 @@
             <div id="back-full-sentence" class="japanese-text text-xl font-bold leading-relaxed"></div>
           </div>
 
-          <!-- 左下角：答案展示欄位展開線條圖示鈕 + 可折疊答案展示區 -->
+          <!-- 左下角：知識點圖示鈕（最左側，有對應知識點才顯示）+ 答案展示欄位展開圖示鈕 -->
           <div class="space-y-2.5 pt-1">
-            <button type="button" id="btn-toggle-answers" onclick="toggleCardFields('back', event)" ondblclick="event.stopPropagation()"
-              style="background-color: var(--back-light); border-color: var(--back-pale); color: var(--back-ink);"
-              class="w-9 h-9 rounded-xl border transition flex items-center justify-center shadow-xs hover:opacity-90"
-              title="顯示／隱藏答案欄位">
-              <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-            </button>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-toggle-kp-back" onclick="toggleKnowledgePanel('back', event)" ondblclick="event.stopPropagation()"
+                style="background-color: var(--back-light); border-color: var(--back-pale); color: var(--back-ink);"
+                class="hidden w-9 h-9 rounded-xl border transition flex items-center justify-center shadow-xs hover:opacity-90"
+                title="知識點複習">
+                <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              </button>
+              <button type="button" id="btn-toggle-answers" onclick="toggleCardFields('back', event)" ondblclick="event.stopPropagation()"
+                style="background-color: var(--back-light); border-color: var(--back-pale); color: var(--back-ink);"
+                class="w-9 h-9 rounded-xl border transition flex items-center justify-center shadow-xs hover:opacity-90"
+                title="顯示／隱藏答案欄位">
+                <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              </button>
+            </div>
+            <div id="card-kp-back-area" style="background-color: var(--back-light); border-color: var(--back-pale); color: var(--back-ink);" class="hidden rounded-xl p-4 space-y-2.5 text-sm border select-text transition-colors"></div>
             <div id="card-answers-area" style="background-color: var(--back-light); border-color: var(--back-pale);" class="hidden rounded-xl p-4 space-y-2 text-sm border transition-colors"></div>
           </div>
         </div>
@@ -989,6 +1005,7 @@
           <h4 style="color: var(--misorairo);" class="font-bold">4. 出題卡與答案卡操作說明</h4>
           <ul class="list-disc pl-5 space-y-1 text-xs">
             <li><strong>出題中卡片：</strong>點擊播放按鈕（▶）或按 <code>Enter</code> 送出答案；<strong>在卡片空白處按兩下（雙擊）</strong>可直接翻至答案揭曉卡片（計為答錯）。</li>
+            <li><strong>知識點複習（📖 書本圖示，最左側）：</strong>當文本句子具備對應的 <code>p數字.項次_標題</code> 知識點時，出題正面與答案背面最左側會顯示知識點圖示；點擊後可選擇要檢視的知識點並展開其詳細內容（同一時間僅展開所選的一筆）。</li>
             <li><strong>自動填入答案（💡 燈泡圖示）：</strong>適用於單句與文本的出題卡片，點擊後會自動將正確答案填入填空框（卡片仍停留在「出題中」正面）。<strong>一旦按下此按鈕，該局只能以 +0.1 km 計算（每張卡片限加一次），不能再計算一般答對的分數，且該題不會計入答對或答錯紀錄。</strong></li>
             <li><strong>文本／會話出題提示規則：</strong>文本（會話／閱讀）卡片在任何作答模式下，輸入框皆不顯示灰底答案提示。</li>
             <li><strong>答案揭曉卡片：</strong>左側並排<strong>重答（🔄）</strong>與<strong>下一張（→）</strong>純圖示按鈕；右側為<strong>醒目綠色（答對）／紅色（答錯）圓形狀態圖示</strong>，點擊可展開／收合本次作答對比與里程變化詳情。</li>
@@ -2476,6 +2493,83 @@
       }
     }
 
+    function setupKnowledgePointsUI(side, card) {
+      const btn = document.getElementById(`btn-toggle-kp-${side}`);
+      const panel = document.getElementById(`card-kp-${side}-area`);
+      if (!btn || !panel) return;
+
+      panel.classList.add('hidden');
+      panel.innerHTML = '';
+
+      const kps = (card && card._sourceType === 'text' && Array.isArray(card._knowledgePoints))
+        ? card._knowledgePoints
+        : [];
+
+      if (kps.length === 0) {
+        btn.classList.add('hidden');
+        return;
+      }
+
+      btn.classList.remove('hidden');
+      renderKnowledgePointsPanel(side, kps, -1);
+    }
+
+    function toggleKnowledgePanel(side, event) {
+      if (event) event.stopPropagation();
+      const panel = document.getElementById(`card-kp-${side}-area`);
+      if (!panel) return;
+      panel.classList.toggle('hidden');
+    }
+
+    function selectKnowledgePointItem(side, idx, event) {
+      if (event) event.stopPropagation();
+      const card = currentStudy.queue[currentStudy.currentIndex];
+      const kps = (card && card._sourceType === 'text' && Array.isArray(card._knowledgePoints))
+        ? card._knowledgePoints
+        : [];
+      const currentSelected = Number(document.getElementById(`card-kp-${side}-area`)?.dataset.selectedIdx ?? -1);
+      const nextIdx = (currentSelected === idx) ? -1 : idx;
+      renderKnowledgePointsPanel(side, kps, nextIdx);
+    }
+
+    function renderKnowledgePointsPanel(side, kps, selectedIdx) {
+      const panel = document.getElementById(`card-kp-${side}-area`);
+      if (!panel) return;
+      panel.dataset.selectedIdx = String(selectedIdx);
+
+      const accentVar = side === 'front' ? 'var(--front-accent)' : 'var(--back-accent)';
+      const paleVar = side === 'front' ? 'var(--front-pale)' : 'var(--back-pale)';
+
+      const selectorButtonsHtml = kps.map((kp, i) => {
+        const isSelected = i === selectedIdx;
+        return `
+          <button type="button" onclick="selectKnowledgePointItem('${side}', ${i}, event)" ondblclick="event.stopPropagation()"
+            style="border-color: ${isSelected ? accentVar : paleVar}; background-color: ${isSelected ? accentVar : '#ffffff'}; color: ${isSelected ? '#ffffff' : 'inherit'};"
+            class="w-full text-left px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold transition flex items-center justify-between gap-2">
+            <span class="truncate"><span class="opacity-80 mr-1.5">${escapeHtml(kp.code)}</span>${escapeHtml(kp.title)}</span>
+            <span class="shrink-0 text-xs">${isSelected ? '▴' : '▾'}</span>
+          </button>
+        `;
+      }).join('');
+
+      let detailHtml = '';
+      if (selectedIdx >= 0 && kps[selectedIdx]) {
+        const chosen = kps[selectedIdx];
+        const contentFormatted = escapeHtml(chosen.content || '（無詳細說明內容）').replace(/\n/g, '<br>');
+        detailHtml = `
+          <div style="border-color: ${paleVar}; background-color: #ffffff;" class="mt-2 p-3.5 rounded-xl border space-y-1.5 leading-relaxed">
+            <div class="font-bold text-xs sm:text-sm" style="color: ${accentVar};">${escapeHtml(chosen.code)}・${escapeHtml(chosen.title)}</div>
+            <div class="text-xs sm:text-sm whitespace-pre-line">${contentFormatted}</div>
+          </div>
+        `;
+      }
+
+      panel.innerHTML = `
+        <div class="space-y-1.5">${selectorButtonsHtml}</div>
+        ${detailHtml}
+      `;
+    }
+
     function startStudySession() {
       const checkedOrder = document.querySelector('input[name="filterMode"]:checked');
       const orderMode = checkedOrder ? checkedOrder.value : 'sheet_order';
@@ -2611,6 +2705,7 @@
         `;
       }
 
+      setupKnowledgePointsUI('front', card);
       const hintsArea = document.getElementById('card-hints-area');
       const hintBtn = document.getElementById('btn-toggle-hints');
       hintsArea.classList.add('hidden');
@@ -2856,6 +2951,7 @@
       const backSuffixHtml = escapeHtml(card._suffix).replace(/\n/g, '<br>');
       const fullJpHtml = `${backPrefixHtml}<span style="color: var(--back-accent);" class="underline decoration-2 mx-0.5">${backAnsHtml}</span>${backSuffixHtml}`;
 
+      setupKnowledgePointsUI('back', card);
       const ansArea = document.getElementById('card-answers-area');
       const ansBtn = document.getElementById('btn-toggle-answers');
       ansArea.classList.add('hidden');
