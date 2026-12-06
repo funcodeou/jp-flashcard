@@ -960,14 +960,14 @@
               </thead>
               <tbody class="divide-y divide-[#bce2e8]">
                 <tr>
-                  <td class="py-2 px-3 font-bold"><span class="inline-flex items-center gap-1.5"><svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 inline-block" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="4.5" r="1.5"/><path d="M18 11l-3.5-2-2.5 3.5L9 10l-3 3"/><path d="M12 12.5L9.5 17 6 20.5"/><path d="M12 12.5l3 3.5 1.5 4.5"/></svg><span>暖身練習（灰底提示）</span></span></td>
+                  <td class="py-2 px-3 font-bold"><span class="inline-flex items-center gap-1.5"><svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 inline-block" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="4.5" r="1.5"/><path d="M18 11l-3.5-2-2.5 3.5L9 10l-3 3"/><path d="M12 12.5L9.5 17 6 20.5"/><path d="M12 12.5l3 3.5 1.5 4.5"/></svg><span>暖身練習</span></span></td>
                   <td class="py-2 px-2.5 font-bold" style="color: var(--misorairo);">+0.2 km</td>
                   <td class="py-2 px-2.5">0 km</td>
                   <td class="py-2 px-2.5 font-bold" style="color: var(--misorairo);">+0.2 km</td>
                   <td class="py-2 px-2.5 text-slate-400">0 km</td>
                 </tr>
                 <tr>
-                  <td class="py-2 px-3 font-bold"><span class="inline-flex items-center gap-1.5"><svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 inline-block" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h-5l-2 5.5 4.5 2 2.5-4.5"/><path d="M12 13.5V17.5"/><circle cx="16" cy="5.5" r="1"/></svg><span>輔助推進（灰底提示）</span></span></td>
+                  <td class="py-2 px-3 font-bold"><span class="inline-flex items-center gap-1.5"><svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 inline-block" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h-5l-2 5.5 4.5 2 2.5-4.5"/><path d="M12 13.5V17.5"/><circle cx="16" cy="5.5" r="1"/></svg><span>輔助推進</span></span></td>
                   <td class="py-2 px-2.5 font-bold" style="color: var(--misorairo);">+0.5 km</td>
                   <td class="py-2 px-2.5 text-rose-600 font-bold">-0.25 km</td>
                   <td class="py-2 px-2.5 font-bold" style="color: var(--misorairo);">+0.25 km</td>
@@ -1006,8 +1006,13 @@
           <ul class="list-disc pl-5 space-y-1 text-xs">
             <li><strong>出題中卡片：</strong>點擊播放按鈕（▶）或按 <code>Enter</code> 送出答案；<strong>在卡片空白處按兩下（雙擊）</strong>可直接翻至答案揭曉卡片（計為答錯）。</li>
             <li><strong>知識點複習（📖 書本圖示，最左側）：</strong>當文本句子具備對應的 <code>p數字.項次_標題</code>（支援以 <code>&amp;</code> 串接多句共用，如 <code>p3.1&amp;p13.2_標題</code>）知識點時，出題正面與答案背面最左側會顯示知識點圖示；點擊後可選擇要檢視的知識點並展開其詳細內容（同一時間僅展開所選的一筆）。</li>
-            <li><strong>自動填入答案（💡 燈泡圖示）：</strong>適用於單句與文本的出題卡片，點擊後會自動將正確答案填入填空框（卡片仍停留在「出題中」正面）。<strong>一旦按下此按鈕，該局只能以 +0.1 km 計算（每張卡片限加一次），不能再計算一般答對的分數，且該題不會計入答對或答錯紀錄。</strong></li>
-            <li><strong>文本／會話出題提示規則：</strong>文本（會話／閱讀）卡片在任何作答模式下，輸入框皆不顯示灰底答案提示。</li>
+            <li><strong>出題框初始顯示（單句與文本統一）：</strong>暖身練習、輔助推進與盲測挑戰在剛進入「出題中」時，輸入框一開始皆不顯示灰底答案提示，一律保持空白。</li>
+            <li><strong>燈泡提示與自動填入答案（💡 燈泡圖示，單句與文本統一）：</strong>只要該局按過燈泡按鈕，卡片仍停留在「出題中」正面，且<strong>該題不計入答對／答錯／練習紀錄</strong>：
+              <ul class="list-disc pl-5 mt-1 space-y-0.5">
+                <li><strong>暖身練習／盲測挑戰：</strong>按第 1 次燈泡即填入完整答案並直接 <strong>+0.1 km</strong>（單局限加一次），不再計算一般答對分數。</li>
+                <li><strong>輔助推進：</strong>按第 1 次燈泡顯示<strong>灰底答案提示</strong>並直接 <strong>+0.25 km</strong>（單局限加一次）；之後自行輸入作答時，<strong>答對再 +0.15 km、答錯不影響（0 km）</strong>。按第 2 次燈泡則填入完整答案並直接 <strong>+0.1 km</strong>（單局限加一次），之後不再增減里程。</li>
+              </ul>
+            </li>
             <li><strong>答案揭曉卡片：</strong>左側並排<strong>重答（🔄）</strong>與<strong>下一張（→）</strong>純圖示按鈕；右側為<strong>醒目綠色（答對）／紅色（答錯）圓形狀態圖示</strong>，點擊可展開／收合本次作答對比與里程變化詳情。</li>
           </ul>
         </div>
@@ -2607,8 +2612,10 @@
       }
 
       list.forEach(c => {
-        c._usedRevealAnswerInRound = false;
-        c._hasUsedRevealBonus = false;
+        c._usedBulbInRound = false;
+        c._bulbStage = 0;
+        c._hasAwardedBulbStage1 = false;
+        c._hasAwardedBulbStage2 = false;
       });
       currentStudy.queue = list;
       currentStudy.currentIndex = 0;
@@ -2660,9 +2667,9 @@
       syncFlashcardContainerBorder();
 
       const isTextCard = card._sourceType === 'text';
-      const useGhostHint = !isTextCard && (currentStudy.assistMode === 'warmup' || currentStudy.assistMode === 'assist');
-      const placeholderText = useGhostHint ? card._answer : '請輸入...';
-      const inputBgColor = useGhostHint ? '#f1f5f9' : 'var(--front-light)';
+      const showAssistGhost = currentStudy.assistMode === 'assist' && Number(card._bulbStage) === 1;
+      const placeholderText = showAssistGhost ? card._answer : '請輸入...';
+      const inputBgColor = showAssistGhost ? '#f1f5f9' : 'var(--front-light)';
 
       const textPromptBox = document.getElementById('text-study-prompt-box');
       if (isTextCard) {
@@ -2758,34 +2765,70 @@
       appState.travel.lastCardId = card._id;
     }
 
+    function addBulbMileageOnce(delta) {
+      const prevKm = Number(appState.travel.currentKm) || 0;
+      const newKm = Math.round(Math.max(0, prevKm + delta) * 100) / 100;
+      appState.travel.currentKm = newKm;
+      checkTravelMilestones(newKm);
+      updateStudyInfoBarKm();
+      updateHeaderLocation();
+      callGasPost({ action: 'saveTravel', travel: appState.travel })
+        .catch(err => console.error('背景同步里程失敗:', err));
+    }
+
     function revealAndFillFrontAnswer(event) {
       if (event) event.stopPropagation();
       const card = currentStudy.queue[currentStudy.currentIndex];
       const topic = currentStudy.topic;
       if (!card || !topic) return;
 
-      // 標記本局已使用「自動填入答案」：本局不再計算一般答對/答錯分數，也不計入練習/答對/答錯統計
-      card._usedRevealAnswerInRound = true;
-
-      // 1. 自動在填空輸入框中填上正確答案（若為多行 textarea 同步自適應撐開高度）
+      const mode = currentStudy.assistMode;
       const inputEl = document.getElementById('cloze-input');
+
+      // 只要按過燈泡，本局即不計入答對／答錯／練習紀錄
+      card._usedBulbInRound = true;
+
+      if (mode === 'assist') {
+        const currentStage = Number(card._bulbStage) || 0;
+        if (currentStage === 0) {
+          // 輔助推進第 1 次按燈泡：顯示灰底答案提示（仍停留在出題正面），直接 +0.25 km
+          card._bulbStage = 1;
+          if (inputEl) {
+            inputEl.placeholder = card._answer;
+            inputEl.style.backgroundColor = '#f1f5f9';
+            if (inputEl.tagName === 'TEXTAREA') autoResizeClozeTextarea(inputEl);
+            inputEl.focus();
+          }
+          if (!card._hasAwardedBulbStage1) {
+            card._hasAwardedBulbStage1 = true;
+            addBulbMileageOnce(0.25);
+          }
+        } else {
+          // 輔助推進第 2 次按燈泡：填入完整答案（仍停留在出題正面），直接 +0.1 km
+          card._bulbStage = 2;
+          if (inputEl) {
+            inputEl.value = card._answer;
+            if (inputEl.tagName === 'TEXTAREA') autoResizeClozeTextarea(inputEl);
+            inputEl.focus();
+          }
+          if (!card._hasAwardedBulbStage2) {
+            card._hasAwardedBulbStage2 = true;
+            addBulbMileageOnce(0.1);
+          }
+        }
+        return;
+      }
+
+      // 暖身練習（warmup）與盲測挑戰（blind）：按第 1 次燈泡即填入完整答案（仍停留在出題正面），直接 +0.1 km
+      card._bulbStage = 2;
       if (inputEl) {
         inputEl.value = card._answer;
         if (inputEl.tagName === 'TEXTAREA') autoResizeClozeTextarea(inputEl);
         inputEl.focus();
       }
-
-      // 2. 每張卡片限加一次 +0.1 km，並保持停留在「出題中」正面
-      if (!card._hasUsedRevealBonus) {
-        card._hasUsedRevealBonus = true;
-        const prevKm = Number(appState.travel.currentKm) || 0;
-        const newKm = Math.round(Math.max(0, prevKm + 0.1) * 100) / 100;
-        appState.travel.currentKm = newKm;
-        checkTravelMilestones(newKm);
-        updateStudyInfoBarKm();
-        updateHeaderLocation();
-        callGasPost({ action: 'saveTravel', travel: appState.travel })
-          .catch(err => console.error('背景同步里程失敗:', err));
+      if (!card._hasAwardedBulbStage2) {
+        card._hasAwardedBulbStage2 = true;
+        addBulbMileageOnce(0.1);
       }
     }
 
@@ -2849,12 +2892,14 @@
       const mode = currentStudy.assistMode;
       const retryCount = currentStudy.retryCount;
 
-      const usedReveal = Boolean(card._usedRevealAnswerInRound);
+      const usedBulb = Boolean(card._usedBulbInRound);
+      const bulbStage = Number(card._bulbStage) || 0;
+      const isAssistStage1Only = usedBulb && mode === 'assist' && bulbStage === 1;
 
       if (!appState.progress[card._id]) {
         appState.progress[card._id] = { practiceCount: 0, correctCount: 0, wrongCount: 0 };
       }
-      if (!usedReveal) {
+      if (!usedBulb) {
         appState.progress[card._id].practiceCount += 1;
         if (isCorrect) appState.progress[card._id].correctCount += 1;
         else appState.progress[card._id].wrongCount += 1;
@@ -2863,9 +2908,21 @@
       updateCardStatsDisplay(appState.progress[card._id], false);
 
       let prevKm = Number(appState.travel.currentKm) || 0;
-      let deltaKm = usedReveal ? 0 : calculateScoreDelta(mode, isCorrect, retryCount, currentStudy.hasFirstFailed);
+      let deltaKm = 0;
+      if (!usedBulb) {
+        deltaKm = calculateScoreDelta(mode, isCorrect, retryCount, currentStudy.hasFirstFailed);
+      } else if (isAssistStage1Only) {
+        if (isCorrect && !card._hasAwardedAssistStage1Correct) {
+          card._hasAwardedAssistStage1Correct = true;
+          deltaKm = 0.15;
+        } else {
+          deltaKm = 0;
+        }
+      } else {
+        deltaKm = 0;
+      }
 
-      if (!usedReveal && !isCorrect && retryCount === 0) {
+      if (!usedBulb && !isCorrect && retryCount === 0) {
         currentStudy.hasFirstFailed = true;
       }
 
@@ -2893,7 +2950,39 @@
 
       banner.classList.add('hidden');
 
-      if (usedReveal) {
+      if (isAssistStage1Only) {
+        if (isCorrect) {
+          toggleBtn.style.backgroundColor = '#16a34a';
+          toggleBtn.style.borderColor = '#15803d';
+          toggleBtn.style.color = '#ffffff';
+          toggleBtn.innerHTML = `<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+          banner.style.backgroundColor = 'var(--back-light)';
+          banner.style.borderColor = 'var(--back-pale)';
+          banner.style.color = 'var(--ink-deep)';
+          rTitle.textContent = '灰底提示下回答正確（不計入答對／答錯紀錄）';
+          rDetail.textContent = actualDelta > 0
+            ? `已再前進 +${actualDelta} km（累積 ${newKm} km）`
+            : `本局已領取過提示答對加分（累積 ${newKm} km）`;
+          rBadge.textContent = actualDelta > 0 ? `+${actualDelta} km` : '0 km';
+          rBadge.style.backgroundColor = 'var(--back-accent)';
+          rBadge.style.color = '#ffffff';
+        } else {
+          toggleBtn.style.backgroundColor = '#dc2626';
+          toggleBtn.style.borderColor = '#b91c1c';
+          toggleBtn.style.color = '#ffffff';
+          toggleBtn.innerHTML = `<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+
+          banner.style.backgroundColor = '#ffe4e6';
+          banner.style.borderColor = '#fecdd3';
+          banner.style.color = '#881337';
+          rTitle.textContent = isSkipped ? '直接查看答案（不扣分・不計入紀錄）' : '灰底提示下回答不正確（不扣分・不計入紀錄）';
+          rDetail.innerHTML = `你的輸入：<span class="underline font-bold">${escapeHtml(userInput || '（空白）')}</span> ｜ 正確答案：<span style="color: var(--back-accent);" class="font-bold">${escapeHtml(card._answer)}</span>`;
+          rBadge.textContent = '0 km';
+          rBadge.style.backgroundColor = '#94a3b8';
+          rBadge.style.color = '#ffffff';
+        }
+      } else if (usedBulb) {
         toggleBtn.style.backgroundColor = '#64748b';
         toggleBtn.style.borderColor = '#475569';
         toggleBtn.style.color = '#ffffff';
@@ -2902,7 +2991,9 @@
         banner.style.backgroundColor = 'var(--back-light)';
         banner.style.borderColor = 'var(--back-pale)';
         banner.style.color = 'var(--ink-deep)';
-        rTitle.textContent = '已使用自動填入答案（本局僅計 +0.1 km）';
+        rTitle.textContent = mode === 'assist'
+          ? '已使用兩次燈泡填入答案（不計入答對／答錯紀錄）'
+          : '已使用自動填入答案（本局僅計 +0.1 km）';
         rDetail.textContent = `不再計入一般答對分數與答對／答錯紀錄（累積 ${newKm} km）`;
         rBadge.textContent = '+0.1 km';
         rBadge.style.backgroundColor = 'var(--back-accent)';
@@ -2998,7 +3089,7 @@
       }
 
       const syncTasks = [callGasPost({ action: 'saveTravel', travel: appState.travel })];
-      if (!usedReveal) {
+      if (!usedBulb) {
         syncTasks.push(callGasPost({ action: 'updateProgress', record: { cardId: card._id, isCorrect } }));
       }
       Promise.all(syncTasks).catch(err => console.error('背景同步失敗:', err));
