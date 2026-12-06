@@ -1005,7 +1005,7 @@
           <h4 style="color: var(--misorairo);" class="font-bold">4. 出題卡與答案卡操作說明</h4>
           <ul class="list-disc pl-5 space-y-1 text-xs">
             <li><strong>出題中卡片：</strong>點擊播放按鈕（▶）或按 <code>Enter</code> 送出答案；<strong>在卡片空白處按兩下（雙擊）</strong>可直接翻至答案揭曉卡片（計為答錯）。</li>
-            <li><strong>知識點複習（📖 書本圖示，最左側）：</strong>當文本句子具備對應的 <code>p數字.項次_標題</code> 知識點時，出題正面與答案背面最左側會顯示知識點圖示；點擊後可選擇要檢視的知識點並展開其詳細內容（同一時間僅展開所選的一筆）。</li>
+            <li><strong>知識點複習（📖 書本圖示，最左側）：</strong>當文本句子具備對應的 <code>p數字.項次_標題</code>（支援以 <code>&amp;</code> 串接多句共用，如 <code>p3.1&amp;p13.2_標題</code>）知識點時，出題正面與答案背面最左側會顯示知識點圖示；點擊後可選擇要檢視的知識點並展開其詳細內容（同一時間僅展開所選的一筆）。</li>
             <li><strong>自動填入答案（💡 燈泡圖示）：</strong>適用於單句與文本的出題卡片，點擊後會自動將正確答案填入填空框（卡片仍停留在「出題中」正面）。<strong>一旦按下此按鈕，該局只能以 +0.1 km 計算（每張卡片限加一次），不能再計算一般答對的分數，且該題不會計入答對或答錯紀錄。</strong></li>
             <li><strong>文本／會話出題提示規則：</strong>文本（會話／閱讀）卡片在任何作答模式下，輸入框皆不顯示灰底答案提示。</li>
             <li><strong>答案揭曉卡片：</strong>左側並排<strong>重答（🔄）</strong>與<strong>下一張（→）</strong>純圖示按鈕；右側為<strong>醒目綠色（答對）／紅色（答錯）圓形狀態圖示</strong>，點擊可展開／收合本次作答對比與里程變化詳情。</li>
@@ -2546,7 +2546,7 @@
           <button type="button" onclick="selectKnowledgePointItem('${side}', ${i}, event)" ondblclick="event.stopPropagation()"
             style="border-color: ${isSelected ? accentVar : paleVar}; background-color: ${isSelected ? accentVar : '#ffffff'}; color: ${isSelected ? '#ffffff' : 'inherit'};"
             class="w-full text-left px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold transition flex items-center justify-between gap-2">
-            <span class="truncate"><span class="opacity-80 mr-1.5">${escapeHtml(kp.code)}</span>${escapeHtml(kp.title)}</span>
+            <span class="truncate">${escapeHtml(kp.title)}</span>
             <span class="shrink-0 text-xs">${isSelected ? '▴' : '▾'}</span>
           </button>
         `;
@@ -2558,7 +2558,7 @@
         const contentFormatted = escapeHtml(chosen.content || '（無詳細說明內容）').replace(/\n/g, '<br>');
         detailHtml = `
           <div style="border-color: ${paleVar}; background-color: #ffffff;" class="mt-2 p-3.5 rounded-xl border space-y-1.5 leading-relaxed">
-            <div class="font-bold text-xs sm:text-sm" style="color: ${accentVar};">${escapeHtml(chosen.code)}・${escapeHtml(chosen.title)}</div>
+            <div class="font-bold text-xs sm:text-sm" style="color: ${accentVar};">${escapeHtml(chosen.title)}</div>
             <div class="text-xs sm:text-sm whitespace-pre-line">${contentFormatted}</div>
           </div>
         `;
