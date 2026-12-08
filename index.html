@@ -201,9 +201,14 @@
     <!-- ==================== 2. 練習前篩選器（三步驟圖示列＋點擊展開設定＋後方顯示已選摘要） ==================== -->
     <section id="view-filter" class="hidden max-w-xl mx-auto">
       <div style="border-color: var(--usumizuiro);" class="bg-white rounded-2xl shadow-md border-2 p-6 space-y-5">
-        <div style="border-color: var(--usumizuiro);" class="border-b pb-3">
-          <span style="color: var(--misorairo);" class="text-xs font-bold uppercase tracking-wider">準備開始複習</span>
-          <h2 id="filter-topic-title" class="text-xl font-bold mt-0.5">主題名稱</h2>
+        <div style="border-color: var(--usumizuiro);" class="border-b pb-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <span style="color: var(--misorairo);" class="text-xs font-bold uppercase tracking-wider">準備開始複習</span>
+            <h2 id="filter-topic-title" class="text-xl font-bold mt-0.5 truncate">主題名稱</h2>
+          </div>
+          <button type="button" id="btn-filter-last-record" onclick="openCurrentTopicLastFilterModal()" class="btn-sora w-9 h-9 rounded-xl transition flex items-center justify-center shrink-0 shadow-xs" title="查看上次篩選條件">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          </button>
         </div>
 
         <div id="format-warning-box" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs p-3 rounded-xl"></div>
@@ -1696,9 +1701,6 @@
               </h3>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="openLastFilterModal('${cfg.Topic_ID}')" class="btn-sora w-9 h-9 rounded-xl transition flex items-center justify-center" title="查看上次篩選條件">
-                <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-              </button>
               <button type="button" onclick="openEditTopicModal('${cfg.Topic_ID}')" class="btn-usumizu w-9 h-9 rounded-xl transition flex items-center justify-center" title="編輯主題設定">
                 <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
@@ -2472,6 +2474,11 @@
         [arr[i], arr[j]] = [arr[j], arr[i]];
       }
       return arr;
+    }
+
+    function openCurrentTopicLastFilterModal() {
+      if (!currentStudy.topic || !currentStudy.topic.Topic_ID) return;
+      openLastFilterModal(currentStudy.topic.Topic_ID);
     }
 
     function openLastFilterModal(topicId) {
