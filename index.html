@@ -1103,6 +1103,25 @@
     </div>
   </div>
 
+  <!-- ==================== 彈窗 6-B：查看主題上次篩選條件紀錄 ==================== -->
+  <div id="modal-last-filter" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div style="border-color: var(--mizuiro);" class="bg-white rounded-2xl border-2 max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div style="border-color: var(--usumizuiro);" class="flex items-center justify-between border-b pb-3">
+        <div class="min-w-0">
+          <span style="color: var(--misorairo);" class="text-xs font-bold">上次篩選條件紀錄</span>
+          <h3 id="last-filter-modal-title" class="text-lg font-bold truncate" style="color: var(--ink-deep);">主題名稱</h3>
+        </div>
+        <button type="button" onclick="closeModal('modal-last-filter')" class="text-slate-400 hover:text-slate-600 shrink-0">✕</button>
+      </div>
+
+      <div id="last-filter-modal-body" class="space-y-2.5 text-sm"></div>
+
+      <div style="border-color: var(--usumizuiro);" class="flex justify-end border-t pt-3">
+        <button type="button" onclick="closeModal('modal-last-filter')" class="btn-misora px-5 py-2 font-bold rounded-xl text-sm">關閉</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // ==================== 彩虹七色 × 日本傳統色調色盤（參考 JapaneseColor 和色色譜） ====================
     const JAPANESE_RAINBOW_PALETTES = [
@@ -1486,7 +1505,8 @@
         unlockedMilestones: {},
         lastTopicId: null,
         lastCardId: null,
-        topicProgress: {}
+        topicProgress: {},
+        topicFilters: {}
       }
     };
 
@@ -1676,7 +1696,7 @@
               </h3>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="quickResumeTopic('${cfg.Topic_ID}')" class="btn-sora w-9 h-9 rounded-xl transition flex items-center justify-center" title="接續上次進度">
+              <button type="button" onclick="openLastFilterModal('${cfg.Topic_ID}')" class="btn-sora w-9 h-9 rounded-xl transition flex items-center justify-center" title="查看上次篩選條件">
                 <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
               </button>
               <button type="button" onclick="openEditTopicModal('${cfg.Topic_ID}')" class="btn-usumizu w-9 h-9 rounded-xl transition flex items-center justify-center" title="編輯主題設定">
@@ -2092,8 +2112,11 @@
       setLoading(true);
       try {
         appState.configs = await callGasPost({ action: 'deleteConfigs', topicIds });
-        if (appState.travel.topicProgress) {
-          topicIds.forEach(id => delete appState.travel.topicProgress[id]);
+        if (appState.travel.topicProgress || appState.travel.topicFilters) {
+          topicIds.forEach(id => {
+            if (appState.travel.topicProgress) delete appState.travel.topicProgress[id];
+            if (appState.travel.topicFilters) delete appState.travel.topicFilters[id];
+          });
           callGasPost({ action: 'saveTravel', travel: appState.travel }).catch(() => {});
         }
         renderHomeTopics();
@@ -2130,8 +2153,11 @@
         }
         await callGasPost({ action: 'clearProgress', cardIds: allCardIds });
         allCardIds.forEach(id => delete appState.progress[id]);
-        if (appState.travel.topicProgress) {
-          checked.forEach(cb => delete appState.travel.topicProgress[cb.value]);
+        if (appState.travel.topicProgress || appState.travel.topicFilters) {
+          checked.forEach(cb => {
+            if (appState.travel.topicProgress) delete appState.travel.topicProgress[cb.value];
+            if (appState.travel.topicFilters) delete appState.travel.topicFilters[cb.value];
+          });
           await callGasPost({ action: 'saveTravel', travel: appState.travel });
         }
         alert('已成功清除勾選主題的複習紀錄！');
@@ -2448,6 +2474,41 @@
       return arr;
     }
 
+    function openLastFilterModal(topicId) {
+      const cfg = appState.configs.find(c => String(c.Topic_ID) === String(topicId));
+      if (!cfg) return;
+
+      document.getElementById('last-filter-modal-title').textContent = cfg.Topic_Name || '';
+      const bodyEl = document.getElementById('last-filter-modal-body');
+      const filterMap = (appState.travel && appState.travel.topicFilters && typeof appState.travel.topicFilters === 'object')
+        ? appState.travel.topicFilters
+        : {};
+      const record = filterMap[cfg.Topic_ID];
+
+      if (!record) {
+        bodyEl.innerHTML = `
+          <div style="background-color: var(--bg-tint); border-color: var(--usumizuiro);" class="p-5 rounded-xl border text-center text-slate-500">
+            此主題尚未有上次篩選紀錄
+          </div>
+        `;
+      } else {
+        const rows = [
+          { label: '考題單元', value: record.unit || '不限欄位' },
+          { label: '學習狀態', value: record.status || '完全未接觸' },
+          { label: '出題順序', value: record.order || '原始' },
+          { label: '作答方式', value: record.mode || '暖身練習' }
+        ];
+        bodyEl.innerHTML = rows.map(r => `
+          <div style="background-color: var(--bg-tint); border-color: var(--usumizuiro);" class="px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-3">
+            <span class="font-bold text-slate-600 shrink-0">${escapeHtml(r.label)}</span>
+            <span style="color: var(--misorairo);" class="font-bold text-right truncate" title="${escapeHtml(r.value)}">${escapeHtml(r.value)}</span>
+          </div>
+        `).join('');
+      }
+
+      openModal('modal-last-filter');
+    }
+
     async function quickResumeTopic(topicId) {
       const topic = appState.configs.find(c => String(c.Topic_ID) === String(topicId));
       if (!topic) return;
@@ -2680,6 +2741,23 @@
         if (orderMode === 'shuffle') {
           shuffleArrayInPlace(list);
         }
+      }
+
+      if (currentStudy.topic && currentStudy.topic.Topic_ID) {
+        if (!appState.travel.topicFilters || typeof appState.travel.topicFilters !== 'object') {
+          appState.travel.topicFilters = {};
+        }
+        const unitText = document.getElementById('summary-filter-unit')?.textContent || '不限欄位';
+        const statusText = document.getElementById('summary-filter-status')?.textContent || '完全未接觸';
+        const orderText = document.getElementById('summary-filter-order')?.textContent || '原始';
+        const modeText = document.getElementById('summary-filter-mode')?.textContent || '暖身練習';
+        appState.travel.topicFilters[currentStudy.topic.Topic_ID] = {
+          unit: unitText,
+          status: statusText,
+          order: orderText,
+          mode: modeText
+        };
+        callGasPost({ action: 'saveTravel', travel: appState.travel }).catch(err => console.error('背景同步篩選紀錄失敗:', err));
       }
 
       list.forEach(c => {
