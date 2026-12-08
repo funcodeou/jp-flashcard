@@ -1485,7 +1485,8 @@
         currentKm: 0,
         unlockedMilestones: {},
         lastTopicId: null,
-        lastCardId: null
+        lastCardId: null,
+        topicProgress: {}
       }
     };
 
@@ -2091,6 +2092,10 @@
       setLoading(true);
       try {
         appState.configs = await callGasPost({ action: 'deleteConfigs', topicIds });
+        if (appState.travel.topicProgress) {
+          topicIds.forEach(id => delete appState.travel.topicProgress[id]);
+          callGasPost({ action: 'saveTravel', travel: appState.travel }).catch(() => {});
+        }
         renderHomeTopics();
       } catch (err) {
         alert('刪除失敗：' + err.message);
@@ -2125,6 +2130,10 @@
         }
         await callGasPost({ action: 'clearProgress', cardIds: allCardIds });
         allCardIds.forEach(id => delete appState.progress[id]);
+        if (appState.travel.topicProgress) {
+          checked.forEach(cb => delete appState.travel.topicProgress[cb.value]);
+          await callGasPost({ action: 'saveTravel', travel: appState.travel });
+        }
         alert('已成功清除勾選主題的複習紀錄！');
       } catch (err) {
         alert('清除紀錄失敗：' + err.message);
@@ -2463,8 +2472,10 @@
           currentStudy.queue = validCards;
 
           let startIndex = 0;
-          if (appState.travel.lastTopicId === topic.Topic_ID && appState.travel.lastCardId) {
-            const foundIdx = validCards.findIndex(c => c._id === appState.travel.lastCardId);
+          const savedMap = appState.travel.topicProgress || {};
+          const savedCardId = savedMap[topic.Topic_ID] || (appState.travel.lastTopicId === topic.Topic_ID ? appState.travel.lastCardId : null);
+          if (savedCardId) {
+            const foundIdx = validCards.findIndex(c => c._id === savedCardId);
             if (foundIdx !== -1) startIndex = foundIdx;
           }
 
@@ -2504,8 +2515,10 @@
         currentStudy.queue = validCards;
 
         let startIndex = 0;
-        if (appState.travel.lastTopicId === topic.Topic_ID && appState.travel.lastCardId) {
-          const foundIdx = validCards.findIndex(c => c._id === appState.travel.lastCardId);
+        const savedMap = appState.travel.topicProgress || {};
+        const savedCardId = savedMap[topic.Topic_ID] || (appState.travel.lastTopicId === topic.Topic_ID ? appState.travel.lastCardId : null);
+        if (savedCardId) {
+          const foundIdx = validCards.findIndex(c => c._id === savedCardId);
           if (foundIdx !== -1) startIndex = foundIdx;
         }
 
@@ -2823,6 +2836,10 @@
         }
       }, 50);
 
+      if (!appState.travel.topicProgress || typeof appState.travel.topicProgress !== 'object') {
+        appState.travel.topicProgress = {};
+      }
+      appState.travel.topicProgress[topic.Topic_ID] = card._id;
       appState.travel.lastTopicId = topic.Topic_ID;
       appState.travel.lastCardId = card._id;
     }
