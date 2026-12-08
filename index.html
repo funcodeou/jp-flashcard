@@ -31,6 +31,9 @@
       --back-accent:  #4d8c46;
       --back-ink:     #1b3818;
     }
+    html, body {
+      overscroll-behavior-y: none;
+    }
     body {
       font-family: 'Noto Sans TC', 'Noto Sans JP', sans-serif;
       background-color: var(--bg-tint);
@@ -395,160 +398,170 @@
         class="bg-white rounded-3xl shadow-lg border-2 p-5 md:p-7 min-h-[340px] flex flex-col justify-between transition relative select-none">
 
         <!-- ==================== 出題面（套用 --front-* 色系） ==================== -->
-        <div id="card-front" class="space-y-5">
-          <!-- 橫向醒目緞帶標題列：「✏️ 出題中」 + 右側與橫幅背景一致的 🔄 重答圖示 -->
-          <div style="background-color: var(--front-light);" class="w-full rounded-2xl overflow-hidden flex items-center justify-between pr-2.5 transition-colors">
-            <div style="background-color: var(--front-pale); color: var(--front-ink);" class="ribbon-tag pl-4 pr-7 py-2.5 flex items-center gap-2.5 font-extrabold text-base sm:text-lg tracking-wide transition-colors">
-              <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0" style="color: var(--front-accent);" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
-              </svg>
-              <span>出題中</span>
+        <div id="card-front" class="flex-1 flex flex-col justify-between gap-5">
+          <!-- 上方集中控制列：左側「📖 知識點 / 📄 提示欄位 / 💡 燈泡」；右側「🔄 重答狀態 / ▶ 送出回答（空白需按兩下）」 -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button type="button" id="btn-toggle-kp-front" onclick="toggleKnowledgePanel('front', event)" ondblclick="event.stopPropagation()"
+                  style="background-color: var(--front-light); border-color: var(--front-pale); color: var(--front-ink);"
+                  class="hidden w-9 h-9 rounded-xl border transition flex items-center justify-center shadow-xs hover:opacity-90"
+                  title="知識點複習">
+                  <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                </button>
+                <button type="button" id="btn-toggle-hints" onclick="toggleCardFields('front', event)" ondblclick="event.stopPropagation()"
+                  style="background-color: var(--front-light); border-color: var(--front-pale); color: var(--front-ink);"
+                  class="w-9 h-9 rounded-xl border transition flex items-center justify-center shadow-xs hover:opacity-90"
+                  title="顯示／隱藏提示欄位">
+                  <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                </button>
+                <button type="button" id="btn-reveal-fill-answer" onclick="revealAndFillFrontAnswer(event)" ondblclick="event.stopPropagation()"
+                  style="background-color: var(--front-light); border-color: var(--front-pale); color: var(--front-ink);"
+                  class="w-9 h-9 rounded-xl border transition flex items-center justify-center shadow-xs hover:opacity-90"
+                  title="提示／自動填入答案">
+                  <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1v.2h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
+                </button>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <!-- 重答狀態圖示 -->
+                <span id="retry-mode-badge" style="color: var(--front-accent);" class="hidden w-9 h-9 rounded-xl flex items-center justify-center" title="重新作答">
+                  <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                    <path d="M16 16h5v5"/>
+                  </svg>
+                </span>
+
+                <!-- 播放答題按鈕：有答案按一下送出；空白需按兩下才翻至答案卡 -->
+                <button type="button" id="btn-submit-answer"
+                  onclick="handlePlaySubmitClick(event)"
+                  ondblclick="handlePlaySubmitDblClick(event)"
+                  style="background-color: var(--front-accent); color: #ffffff;"
+                  class="w-10 h-10 rounded-full shadow-md transition flex items-center justify-center hover:scale-105 active:scale-95"
+                  title="送出回答（填空欄空白時需按兩下）">
+                  <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" />
+                    <polygon points="10,8 17,12 10,16" fill="currentColor" />
+                  </svg>
+                </button>
+              </div>
             </div>
 
-            <!-- 重答狀態圖示：背景色與橫幅一致 -->
-            <span id="retry-mode-badge" style="color: var(--front-accent);" class="hidden w-9 h-9 rounded-xl flex items-center justify-center" title="重新作答">
-              <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-                <path d="M3 3v5h5"/>
-                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
-                <path d="M16 16h5v5"/>
-              </svg>
-            </span>
-          </div>
-
-          <!-- 左下方播放答題按鈕（▶ 圓圈實心三角形） -->
-          <div class="flex items-center">
-            <button type="button" id="btn-submit-answer" onclick="submitClozeAnswer(event)" ondblclick="event.stopPropagation()"
-              style="background-color: var(--front-accent); color: #ffffff;"
-              class="w-10 h-10 rounded-full shadow-md transition flex items-center justify-center hover:scale-105 active:scale-95"
-              title="送出回答">
-              <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" />
-                <polygon points="10,8 17,12 10,16" fill="currentColor" />
-              </svg>
-            </button>
-          </div>
-
-          <!-- 課文模式專屬：中文翻譯題目區 -->
-          <div id="text-study-prompt-box" class="hidden text-center px-2">
-            <div id="text-study-zh-prompt" class="text-base md:text-lg font-bold leading-relaxed whitespace-pre-line select-text" style="color: var(--front-ink);"></div>
-          </div>
-
-          <!-- 克漏字題目區 -->
-          <div class="py-3 text-center">
-            <div id="card-question-area" class="japanese-text text-xl md:text-2xl font-bold leading-relaxed flex flex-wrap items-center justify-center gap-1.5 select-text"></div>
-          </div>
-
-          <!-- 左下角：知識點圖示鈕（最左側，有對應知識點才顯示）+ 提示欄位展開圖示鈕 + 自動填入答案圖示鈕 -->
-          <div class="space-y-2.5 pt-1">
-            <div class="flex items-center gap-2">
-              <button type="button" id="btn-toggle-kp-front" onclick="toggleKnowledgePanel('front', event)" ondblclick="event.stopPropagation()"
-                style="background-color: var(--front-light); border-color: var(--front-pale); color: var(--front-ink);"
-                class="hidden w-9 h-9 rounded-xl border transition flex items-center justify-center shadow-xs hover:opacity-90"
-                title="知識點複習">
-                <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-              </button>
-              <button type="button" id="btn-toggle-hints" onclick="toggleCardFields('front', event)" ondblclick="event.stopPropagation()"
-                style="background-color: var(--front-light); border-color: var(--front-pale); color: var(--front-ink);"
-                class="w-9 h-9 rounded-xl border transition flex items-center justify-center shadow-xs hover:opacity-90"
-                title="顯示／隱藏提示欄位">
-                <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-              </button>
-              <button type="button" id="btn-reveal-fill-answer" onclick="revealAndFillFrontAnswer(event)" ondblclick="event.stopPropagation()"
-                style="background-color: var(--front-light); border-color: var(--front-pale); color: var(--front-ink);"
-                class="w-9 h-9 rounded-xl border transition flex items-center justify-center shadow-xs hover:opacity-90"
-                title="自動填入答案（每張卡片限加 0.1 km 一次）">
-                <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1v.2h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
-              </button>
-            </div>
             <div id="card-kp-front-area" style="background-color: var(--front-light); border-color: var(--front-pale); color: var(--front-ink);" class="hidden rounded-xl p-4 space-y-2.5 text-sm border select-text transition-colors"></div>
             <div id="card-hints-area" style="background-color: var(--front-light); border-color: var(--front-pale);" class="hidden rounded-xl p-4 space-y-1.5 text-sm border select-text transition-colors"></div>
+          </div>
+
+          <!-- 中央題目區 -->
+          <div class="space-y-4 my-auto">
+            <!-- 課文模式專屬：中文翻譯題目區 -->
+            <div id="text-study-prompt-box" class="hidden text-center px-2">
+              <div id="text-study-zh-prompt" class="text-base md:text-lg font-bold leading-relaxed whitespace-pre-line select-text" style="color: var(--front-ink);"></div>
+            </div>
+
+            <!-- 克漏字題目區 -->
+            <div class="py-2 text-center">
+              <div id="card-question-area" class="japanese-text text-xl md:text-2xl font-bold leading-relaxed flex flex-wrap items-center justify-center gap-1.5 select-text"></div>
+            </div>
+          </div>
+
+          <!-- 底部低干擾卡片名稱緞帶：「✏️ 出題中」 -->
+          <div style="border-color: var(--front-pale);" class="pt-3 border-t flex items-center justify-between">
+            <div style="background-color: var(--front-light);" class="rounded-xl overflow-hidden inline-flex items-center transition-colors">
+              <div style="background-color: var(--front-pale); color: var(--front-ink);" class="ribbon-tag pl-3.5 pr-6 py-1.5 flex items-center gap-2 font-bold text-xs sm:text-sm tracking-wide transition-colors">
+                <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" style="color: var(--front-accent);" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+                </svg>
+                <span>出題中</span>
+              </div>
+            </div>
           </div>
         </div>
 
         <!-- ==================== 答案面（套用 --back-* 色系） ==================== -->
-        <div id="card-back" class="hidden space-y-5 cursor-default select-text" onclick="event.stopPropagation()" ondblclick="event.stopPropagation()">
-          <!-- 橫向醒目緞帶標題列：「✓ 答案揭曉」 + 右側與橫幅背景一致的 🚩 旗幟修訂鈕 -->
-          <div style="background-color: var(--back-light);" class="w-full rounded-2xl overflow-hidden flex items-center justify-between pr-2.5 transition-colors">
-            <div style="background-color: var(--back-mid); color: var(--back-ink);" class="ribbon-tag pl-4 pr-7 py-2.5 flex items-center gap-2.5 font-extrabold text-base sm:text-lg tracking-wide transition-colors">
-              <span style="background-color: var(--back-accent);" class="w-6 h-6 rounded-full flex items-center justify-center text-white shrink-0">
-                <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="20 6 9 17 4 12"/>
-                </svg>
-              </span>
-              <span>答案揭曉</span>
-            </div>
+        <div id="card-back" class="hidden flex-1 flex flex-col justify-between gap-5 cursor-default select-text" onclick="event.stopPropagation()" ondblclick="event.stopPropagation()">
+          <!-- 上方集中控制列：左側「📖 知識點 / 📄 答案欄位 / 🔄 重答 / → 下一張」；右側「🚩 旗幟修訂」 -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button type="button" id="btn-toggle-kp-back" onclick="toggleKnowledgePanel('back', event)" ondblclick="event.stopPropagation()"
+                  style="background-color: var(--back-light); border-color: var(--back-pale); color: var(--back-ink);"
+                  class="hidden w-9 h-9 rounded-xl border transition flex items-center justify-center shadow-xs hover:opacity-90"
+                  title="知識點複習">
+                  <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                </button>
+                <button type="button" id="btn-toggle-answers" onclick="toggleCardFields('back', event)" ondblclick="event.stopPropagation()"
+                  style="background-color: var(--back-light); border-color: var(--back-pale); color: var(--back-ink);"
+                  class="w-9 h-9 rounded-xl border transition flex items-center justify-center shadow-xs hover:opacity-90"
+                  title="顯示／隱藏答案欄位">
+                  <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                </button>
+                <button type="button" onclick="retryCurrentCard()"
+                  style="background-color: var(--back-pale); color: var(--back-ink);"
+                  class="w-9 h-9 rounded-xl transition flex items-center justify-center shadow-xs hover:scale-105 active:scale-95" title="重新作答">
+                  <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                    <path d="M16 16h5v5"/>
+                  </svg>
+                </button>
+                <button type="button" onclick="nextCard()"
+                  style="background-color: var(--back-accent); color: #ffffff;"
+                  class="w-9 h-9 rounded-xl transition flex items-center justify-center shadow-xs hover:scale-105 active:scale-95" title="下一張卡片">
+                  <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"/>
+                    <polyline points="12 5 19 12 12 19"/>
+                  </svg>
+                </button>
+              </div>
 
-            <!-- 旗幟底色與橫幅背景色一致 -->
-            <button type="button" id="btn-flag-revision" onclick="flagCurrentCardForRevision()"
-              class="w-9 h-9 rounded-xl transition flex items-center justify-center text-base shrink-0 hover:bg-black/5"
-              title="標註此卡片需要修訂">
-              <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 inline-block" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
-            </button>
-          </div>
-
-          <!-- 第二列控制區：左側並排「🔄 重答」與「→ 下一張」純圖示鈕；右側為高對比醒目圓形答對(綠)/答錯(紅)圖示 -->
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="retryCurrentCard()"
-                style="background-color: var(--back-pale); color: var(--back-ink);"
-                class="w-10 h-10 rounded-xl transition flex items-center justify-center shadow-sm hover:scale-105 active:scale-95" title="重新作答">
-                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-                  <path d="M3 3v5h5"/>
-                  <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
-                  <path d="M16 16h5v5"/>
-                </svg>
+              <!-- 右上角旗幟修訂鈕 -->
+              <button type="button" id="btn-flag-revision" onclick="flagCurrentCardForRevision()"
+                class="w-9 h-9 rounded-xl transition flex items-center justify-center text-base shrink-0 hover:bg-black/5"
+                title="標註此卡片需要修訂">
+                <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 inline-block" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
               </button>
-              <button type="button" onclick="nextCard()"
-                style="background-color: var(--back-accent); color: #ffffff;"
-                class="w-10 h-10 rounded-xl transition flex items-center justify-center shadow-sm hover:scale-105 active:scale-95" title="下一張卡片">
-                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="5" y1="12" x2="19" y2="12"/>
-                  <polyline points="12 5 19 12 12 19"/>
-                </svg>
-              </button>
             </div>
 
-            <!-- 右側：高對比醒目圓形答對（實心綠圓白勾）／答錯（實心紅圓白叉）圖示按鈕 -->
-            <button type="button" id="btn-result-toggle" onclick="toggleResultDetail()"
-              class="w-11 h-11 rounded-full shadow-md transition flex items-center justify-center hover:scale-105 active:scale-95"
-              title="點擊查看作答詳情與里程變化">
-            </button>
+            <div id="card-kp-back-area" style="background-color: var(--back-light); border-color: var(--back-pale); color: var(--back-ink);" class="hidden rounded-xl p-4 space-y-2.5 text-sm border select-text transition-colors"></div>
+            <div id="card-answers-area" style="background-color: var(--back-light); border-color: var(--back-pale);" class="hidden rounded-xl p-4 space-y-2 text-sm border transition-colors"></div>
           </div>
 
-          <!-- 可折疊的詳細反饋資訊列（預設隱藏，點擊右側紅/綠圓形狀態圖示後展開） -->
-          <div id="result-banner" class="hidden p-3.5 rounded-2xl flex items-center justify-between border transition-all">
-            <div>
-              <div id="result-title" class="font-bold text-base"></div>
-              <div id="result-detail" class="text-xs sm:text-sm mt-0.5"></div>
-            </div>
-            <div id="result-km-badge" class="text-lg font-black px-3 py-1 rounded-xl shrink-0"></div>
-          </div>
-
-          <!-- 完整日文句子框 -->
-          <div style="background-color: var(--back-light); border-color: var(--back-pale);" class="border rounded-2xl p-5 text-center transition-colors">
+          <!-- 中央完整日文句子框 -->
+          <div style="background-color: var(--back-light); border-color: var(--back-pale);" class="border rounded-2xl p-5 text-center transition-colors my-auto">
             <div id="back-full-sentence" class="japanese-text text-xl font-bold leading-relaxed"></div>
           </div>
 
-          <!-- 左下角：知識點圖示鈕（最左側，有對應知識點才顯示）+ 答案展示欄位展開圖示鈕 -->
-          <div class="space-y-2.5 pt-1">
-            <div class="flex items-center gap-2">
-              <button type="button" id="btn-toggle-kp-back" onclick="toggleKnowledgePanel('back', event)" ondblclick="event.stopPropagation()"
-                style="background-color: var(--back-light); border-color: var(--back-pale); color: var(--back-ink);"
-                class="hidden w-9 h-9 rounded-xl border transition flex items-center justify-center shadow-xs hover:opacity-90"
-                title="知識點複習">
-                <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-              </button>
-              <button type="button" id="btn-toggle-answers" onclick="toggleCardFields('back', event)" ondblclick="event.stopPropagation()"
-                style="background-color: var(--back-light); border-color: var(--back-pale); color: var(--back-ink);"
-                class="w-9 h-9 rounded-xl border transition flex items-center justify-center shadow-xs hover:opacity-90"
-                title="顯示／隱藏答案欄位">
-                <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <!-- 底部區：可折疊詳細反饋 + 左下「✓ 答案揭曉」與右下「✓／✕ 狀態圓鈕」 -->
+          <div class="space-y-2.5">
+            <div id="result-banner" class="hidden p-3.5 rounded-2xl flex items-center justify-between border transition-all">
+              <div>
+                <div id="result-title" class="font-bold text-base"></div>
+                <div id="result-detail" class="text-xs sm:text-sm mt-0.5"></div>
+              </div>
+              <div id="result-km-badge" class="text-lg font-black px-3 py-1 rounded-xl shrink-0"></div>
+            </div>
+
+            <div style="border-color: var(--back-pale);" class="pt-3 border-t flex items-center justify-between gap-2">
+              <div style="background-color: var(--back-light);" class="rounded-xl overflow-hidden inline-flex items-center transition-colors">
+                <div style="background-color: var(--back-mid); color: var(--back-ink);" class="ribbon-tag pl-3.5 pr-6 py-1.5 flex items-center gap-2 font-bold text-xs sm:text-sm tracking-wide transition-colors">
+                  <span style="background-color: var(--back-accent);" class="w-5 h-5 rounded-full flex items-center justify-center text-white shrink-0">
+                    <svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                  </span>
+                  <span>答案揭曉</span>
+                </div>
+              </div>
+
+              <!-- 右下角：答對（實心綠圓白勾）／答錯（實心紅圓白叉）狀態圓鈕 -->
+              <button type="button" id="btn-result-toggle" onclick="toggleResultDetail()"
+                class="w-10 h-10 rounded-full shadow-md transition flex items-center justify-center hover:scale-105 active:scale-95 shrink-0"
+                title="點擊查看作答詳情與里程變化">
               </button>
             </div>
-            <div id="card-kp-back-area" style="background-color: var(--back-light); border-color: var(--back-pale); color: var(--back-ink);" class="hidden rounded-xl p-4 space-y-2.5 text-sm border select-text transition-colors"></div>
-            <div id="card-answers-area" style="background-color: var(--back-light); border-color: var(--back-pale);" class="hidden rounded-xl p-4 space-y-2 text-sm border transition-colors"></div>
           </div>
         </div>
       </div>
@@ -1004,7 +1017,7 @@
         <div style="background-color: var(--bg-tint); border-color: var(--usumizuiro);" class="p-4 rounded-xl border space-y-1.5">
           <h4 style="color: var(--misorairo);" class="font-bold">4. 出題卡與答案卡操作說明</h4>
           <ul class="list-disc pl-5 space-y-1 text-xs">
-            <li><strong>出題中卡片：</strong>點擊播放按鈕（▶）或按 <code>Enter</code> 送出答案；<strong>在卡片空白處按兩下（雙擊）</strong>可直接翻至答案揭曉卡片（計為答錯）。</li>
+            <li><strong>出題中卡片：</strong>上方集中「知識點 / 提示欄位 / 💡 燈泡」與右上「▶ 送出」按鈕，底部顯示「出題中」。<strong>若填空欄為空白，點擊播放按鈕（▶）需按兩下才翻至答案卡；若已輸入任何答案，按一下即可送出。</strong>此外，在卡片空白處按兩下（雙擊）也可直接翻至答案揭曉卡片（計為答錯）。</li>
             <li><strong>知識點複習（📖 書本圖示，最左側）：</strong>當文本句子具備對應的 <code>p數字.項次_標題</code>（支援以 <code>&amp;</code> 串接多句共用，如 <code>p3.1&amp;p13.2_標題</code>）知識點時，出題正面與答案背面最左側會顯示知識點圖示；點擊後可選擇要檢視的知識點並展開其詳細內容（同一時間僅展開所選的一筆）。</li>
             <li><strong>出題框初始顯示（單句與文本統一）：</strong>暖身練習、輔助推進與盲測挑戰在剛進入「出題中」時，輸入框一開始皆不顯示灰底答案提示，一律保持空白。</li>
             <li><strong>燈泡提示與自動填入答案（💡 燈泡圖示，單句與文本統一）：</strong>只要該局按過燈泡按鈕，卡片仍停留在「出題中」正面，且<strong>該題不計入答對／答錯／練習紀錄</strong>：
@@ -1013,7 +1026,7 @@
                 <li><strong>輔助推進：</strong>按第 1 次燈泡顯示<strong>灰底答案提示</strong>並直接 <strong>+0.25 km</strong>（單局限加一次）；之後自行輸入作答時，<strong>答對再 +0.15 km、答錯不影響（0 km）</strong>。按第 2 次燈泡則填入完整答案並直接 <strong>+0.1 km</strong>（單局限加一次），之後不再增減里程。</li>
               </ul>
             </li>
-            <li><strong>答案揭曉卡片：</strong>左側並排<strong>重答（🔄）</strong>與<strong>下一張（→）</strong>純圖示按鈕；右側為<strong>醒目綠色（答對）／紅色（答錯）圓形狀態圖示</strong>，點擊可展開／收合本次作答對比與里程變化詳情。</li>
+            <li><strong>答案揭曉卡片：</strong>上方集中「知識點 / 答案欄位 / 🔄 重答 / → 下一張」與右上「🚩 旗幟修訂」按鈕；底部左側顯示「答案揭曉」，右下角為<strong>醒目綠色（答對）／紅色（答錯）圓形狀態圖示</strong>，點擊可展開／收合本次作答對比與里程變化詳情。</li>
           </ul>
         </div>
       </div>
@@ -2849,6 +2862,44 @@
       evaluateAnswer('', true);
     }
 
+    let playBtnLastClickTime = 0;
+
+    function handlePlaySubmitClick(event) {
+      if (event) event.stopPropagation();
+      if (currentStudy.isAnswered) return;
+      const inputEl = document.getElementById('cloze-input');
+      const userInput = inputEl ? inputEl.value : '';
+      const hasAnswer = userInput.trim() !== '';
+
+      if (hasAnswer) {
+        playBtnLastClickTime = 0;
+        evaluateAnswer(userInput, false);
+        return;
+      }
+
+      // 填空欄為空白時：按一下保持安靜不跳轉，連續按兩下（450ms 內或透過 ondblclick）才送出翻卡
+      const now = Date.now();
+      if (now - playBtnLastClickTime <= 450) {
+        playBtnLastClickTime = 0;
+        evaluateAnswer('', true);
+      } else {
+        playBtnLastClickTime = now;
+      }
+    }
+
+    function handlePlaySubmitDblClick(event) {
+      if (event) event.stopPropagation();
+      if (currentStudy.isAnswered) return;
+      const inputEl = document.getElementById('cloze-input');
+      const userInput = inputEl ? inputEl.value : '';
+      playBtnLastClickTime = 0;
+      if (userInput.trim() === '') {
+        evaluateAnswer('', true);
+      } else {
+        evaluateAnswer(userInput, false);
+      }
+    }
+
     function submitClozeAnswer(event) {
       if (event) event.stopPropagation();
       if (currentStudy.isAnswered) return;
@@ -3103,11 +3154,13 @@
       );
       if (alreadyFlagged) {
         btn.style.backgroundColor = 'var(--back-pale)';
-        btn.className = 'w-9 h-9 rounded-xl transition flex items-center justify-center text-base shrink-0 ring-1 ring-black/10';
+        btn.style.borderColor = 'var(--back-mid)';
+        btn.className = 'w-9 h-9 rounded-xl border transition flex items-center justify-center text-base shrink-0 ring-1 ring-black/10';
         btn.title = '已標註需要修訂';
       } else {
-        btn.style.backgroundColor = 'transparent';
-        btn.className = 'w-9 h-9 rounded-xl transition flex items-center justify-center text-base shrink-0 hover:bg-black/5';
+        btn.style.backgroundColor = 'var(--back-light)';
+        btn.style.borderColor = 'var(--back-pale)';
+        btn.className = 'w-9 h-9 rounded-xl border transition flex items-center justify-center text-base shrink-0 hover:opacity-90';
         btn.title = '標註此卡片需要修訂';
       }
     }
