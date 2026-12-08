@@ -372,36 +372,35 @@
 
     <!-- ==================== 3. 閃卡練習介面 ==================== -->
     <section id="view-study" class="hidden max-w-2xl mx-auto space-y-4">
-      <!-- 卡片資訊列：單一外框內以垂直線分隔（📇 進度 | 🚗 累積里程 | 💪 練習次數 | ✓ 答對 | ✕ 答錯），已移除返回鍵與內部小框 -->
-      <div style="border-color: var(--usumizuiro);" class="flex flex-wrap items-center justify-around gap-2 text-xs sm:text-sm bg-white px-4 py-3 rounded-2xl border-2 shadow-sm font-bold">
-        <!-- 卡片疊線條圖示 + 題數進度 -->
-        <div class="flex items-center gap-2" title="卡片進度">
-          <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" style="color: var(--misorairo);" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <!-- 卡片資訊列：單行緊湊配置（本輪已作答/總數 | 模式與里程 | 練習 / ✓ / ✕ / 💡） -->
+      <div style="border-color: var(--usumizuiro);" class="flex items-center justify-between gap-1.5 sm:gap-3 text-[11px] sm:text-sm bg-white px-2.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl border-2 shadow-sm font-bold whitespace-nowrap overflow-x-auto">
+        <!-- 本輪已作答張數 / 本次篩選總張數 -->
+        <div class="flex items-center gap-1 shrink-0" title="本輪已作答張數／本次篩選總張數">
+          <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" style="color: var(--misorairo);" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <rect x="6" y="4" width="14" height="16" rx="2"/>
             <path d="M4 8v12a2 2 0 0 0 2 2h10"/>
             <line x1="10" y1="9" x2="16" y2="9"/>
             <line x1="10" y1="13" x2="16" y2="13"/>
           </svg>
-          <span id="study-progress-text">1 / 10</span>
+          <span id="study-progress-text">0 / 10</span>
         </div>
 
-        <span class="text-slate-200 font-normal">|</span>
+        <span class="text-slate-200 font-normal shrink-0">|</span>
 
         <!-- 作答模式圖示 + 目前累積里程數 -->
-        <div class="flex items-center gap-1.5" title="當前作答模式與累積里程">
-          <span id="study-mode-badge" style="color: var(--misorairo);" class="flex items-center"><svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 inline-block" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11"/><rect x="3" y="11" width="18" height="7" rx="2"/><circle cx="7.5" cy="15" r="1.2"/><circle cx="16.5" cy="15" r="1.2"/><line x1="5" y1="18" x2="5" y2="20"/><line x1="19" y1="18" x2="19" y2="20"/></svg></span>
+        <div class="flex items-center gap-1 shrink-0" title="當前作答模式與累積里程">
+          <span id="study-mode-badge" style="color: var(--misorairo);" class="flex items-center"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 inline-block" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11"/><rect x="3" y="11" width="18" height="7" rx="2"/><circle cx="7.5" cy="15" r="1.2"/><circle cx="16.5" cy="15" r="1.2"/><line x1="5" y1="18" x2="5" y2="20"/><line x1="19" y1="18" x2="19" y2="20"/></svg></span>
           <span id="study-current-km">0 km</span>
         </div>
 
-        <span class="text-slate-200 font-normal">|</span>
+        <span class="text-slate-200 font-normal shrink-0">|</span>
 
-        <!-- 💪 練習次數 | ✓ 答對 | ✕ 答錯 -->
-        <div class="flex items-center gap-2.5 sm:gap-3" id="card-stats-badge">
-          <span class="flex items-center gap-1" title="練習次數"><svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" style="color: var(--misorairo);" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> <span>1</span></span>
-          <span class="text-slate-200 font-normal">|</span>
-          <span class="flex items-center gap-1" style="color: var(--misorairo);" title="答對次數">✓ <span>0</span></span>
-          <span class="text-slate-200 font-normal">|</span>
-          <span class="flex items-center gap-1 text-slate-500" title="答錯次數">✕ <span>0</span></span>
+        <!-- 練習次數 / ✓ 答對 / ✕ 答錯 / 💡 燈泡 -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0" id="card-stats-badge">
+          <span class="flex items-center gap-0.5 sm:gap-1" title="練習次數"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" style="color: var(--misorairo);" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> <span>0</span></span>
+          <span class="flex items-center gap-0.5" style="color: var(--misorairo);" title="答對次數">✓ <span>0</span></span>
+          <span class="flex items-center gap-0.5 text-slate-500" title="答錯次數">✕ <span>0</span></span>
+          <span class="flex items-center gap-0.5 text-slate-400" title="燈泡次數"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1v.2h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg> <span>0</span></span>
         </div>
       </div>
 
@@ -1528,7 +1527,8 @@
       isAnswered: false,
       retryCount: 0,
       hasFirstFailed: false,
-      assistMode: 'warmup'
+      assistMode: 'warmup',
+      roundAttemptedCount: 0
     };
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -2770,6 +2770,7 @@
       list.forEach(c => {
         c._usedBulbInRound = false;
         c._hasRecordedBulbInRound = false;
+        c._attemptedInRound = false;
         c._bulbStage = 0;
         c._hasAwardedBulbStage1 = false;
         c._hasAwardedBulbStage2 = false;
@@ -2778,6 +2779,7 @@
       currentStudy.currentIndex = 0;
       currentStudy.retryCount = 0;
       currentStudy.hasFirstFailed = false;
+      currentStudy.roundAttemptedCount = 0;
       switchView('study');
       renderCurrentFlashcard();
     }
@@ -2787,13 +2789,10 @@
       const practiceNum = isInitial ? (stat.practiceCount + 1) : stat.practiceCount;
       const bulbNum = Number(stat.bulbCount) || 0;
       badge.innerHTML = `
-        <span class="flex items-center gap-1" title="練習次數"><svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" style="color: var(--misorairo);" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> <span>${practiceNum}</span></span>
-        <span class="text-slate-200 font-normal">|</span>
-        <span class="flex items-center gap-1" style="color: var(--misorairo);" title="答對次數">✓ <span>${stat.correctCount}</span></span>
-        <span class="text-slate-200 font-normal">|</span>
-        <span class="flex items-center gap-1 text-slate-500" title="答錯次數">✕ <span>${stat.wrongCount}</span></span>
-        <span class="text-slate-200 font-normal">|</span>
-        <span class="flex items-center gap-1 text-slate-400" title="燈泡次數"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1v.2h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg> <span>${bulbNum}</span></span>
+        <span class="flex items-center gap-0.5 sm:gap-1" title="練習次數"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" style="color: var(--misorairo);" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> <span>${practiceNum}</span></span>
+        <span class="flex items-center gap-0.5" style="color: var(--misorairo);" title="答對次數">✓ <span>${stat.correctCount}</span></span>
+        <span class="flex items-center gap-0.5 text-slate-500" title="答錯次數">✕ <span>${stat.wrongCount}</span></span>
+        <span class="flex items-center gap-0.5 text-slate-400" title="燈泡次數"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1v.2h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg> <span>${bulbNum}</span></span>
       `;
     }
 
@@ -2815,7 +2814,7 @@
       const topic = currentStudy.topic;
       currentStudy.isAnswered = false;
 
-      document.getElementById('study-progress-text').textContent = `${currentStudy.currentIndex + 1} / ${currentStudy.queue.length}`;
+      updateRoundAttemptedDisplay();
       const stat = appState.progress[card._id] || { practiceCount: 0, correctCount: 0, wrongCount: 0, bulbCount: 0 };
       updateCardStatsDisplay(stat, !card._usedBulbInRound);
       updateStudyInfoBarKm();
@@ -2929,6 +2928,21 @@
       appState.travel.lastCardId = card._id;
     }
 
+    function updateRoundAttemptedDisplay() {
+      const el = document.getElementById('study-progress-text');
+      if (!el) return;
+      const done = Number(currentStudy.roundAttemptedCount) || 0;
+      const total = Array.isArray(currentStudy.queue) ? currentStudy.queue.length : 0;
+      el.textContent = `${done} / ${total}`;
+    }
+
+    function markCardAttemptedInRound(card) {
+      if (!card || card._attemptedInRound) return;
+      card._attemptedInRound = true;
+      currentStudy.roundAttemptedCount = (Number(currentStudy.roundAttemptedCount) || 0) + 1;
+      updateRoundAttemptedDisplay();
+    }
+
     function addBulbMileageOnce(delta) {
       const prevKm = Number(appState.travel.currentKm) || 0;
       const newKm = Math.round(Math.max(0, prevKm + delta) * 100) / 100;
@@ -2951,6 +2965,7 @@
 
       // 只要按過燈泡，本局即不計入答對／答錯／練習紀錄
       card._usedBulbInRound = true;
+      markCardAttemptedInRound(card);
       if (!appState.progress[card._id]) {
         appState.progress[card._id] = { practiceCount: 0, correctCount: 0, wrongCount: 0, bulbCount: 0 };
       }
@@ -3099,6 +3114,7 @@
     async function evaluateAnswer(userInput, isSkipped) {
       currentStudy.isAnswered = true;
       const card = currentStudy.queue[currentStudy.currentIndex];
+      markCardAttemptedInRound(card);
       const topic = currentStudy.topic;
       const isCorrect = !isSkipped && userInput !== '' && userInput === card._answer;
       const mode = currentStudy.assistMode;
