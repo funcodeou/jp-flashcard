@@ -426,16 +426,6 @@
               </div>
 
               <div class="flex items-center gap-2">
-                <!-- 重答狀態圖示 -->
-                <span id="retry-mode-badge" style="color: var(--front-accent);" class="hidden w-9 h-9 rounded-xl flex items-center justify-center" title="重新作答">
-                  <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-                    <path d="M3 3v5h5"/>
-                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
-                    <path d="M16 16h5v5"/>
-                  </svg>
-                </span>
-
                 <!-- 燈泡按鈕（放在答題鈕左邊） -->
                 <button type="button" id="btn-reveal-fill-answer" onclick="revealAndFillFrontAnswer(event)" ondblclick="event.stopPropagation()"
                   style="background-color: var(--front-light); border-color: var(--front-pale); color: var(--front-ink);"
@@ -476,8 +466,8 @@
             </div>
           </div>
 
-          <!-- 底部低干擾卡片名稱緞帶：「✏️ 出題中」 -->
-          <div style="border-color: var(--front-pale);" class="pt-3 border-t flex items-center justify-between">
+          <!-- 底部列：左下「✏️ 出題中」；右下重答狀態圓鈕（黃色底色，風格與答案卡右下圓鈕一致） -->
+          <div style="border-color: var(--front-pale);" class="pt-3 border-t flex items-center justify-between gap-2">
             <div style="background-color: var(--front-light);" class="rounded-xl overflow-hidden inline-flex items-center transition-colors">
               <div style="background-color: var(--front-pale); color: var(--front-ink);" class="ribbon-tag pl-3.5 pr-6 py-1.5 flex items-center gap-2 font-bold text-xs sm:text-sm tracking-wide transition-colors">
                 <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" style="color: var(--front-accent);" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -486,6 +476,18 @@
                 <span>出題中</span>
               </div>
             </div>
+
+            <span id="retry-mode-badge"
+              style="background-color: #eab308; border-color: #ca8a04; color: #ffffff;"
+              class="hidden w-10 h-10 rounded-full border shadow-md flex items-center justify-center shrink-0"
+              title="重新作答">
+              <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                <path d="M16 16h5v5"/>
+              </svg>
+            </span>
           </div>
         </div>
 
