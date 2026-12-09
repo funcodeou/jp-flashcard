@@ -267,30 +267,42 @@
             </button>
 
             <div id="panel-filter-status" class="hidden p-4 bg-white border-t space-y-2" style="border-color: var(--usumizuiro);">
-              <label style="border-color: var(--usumizuiro);" class="flex items-center gap-3 p-2.5 border rounded-xl cursor-pointer hover:bg-[#f3f9fb]">
-                <input type="radio" name="learningStatus" value="default" onchange="handleLearningStatusChange()" class="w-4 h-4 accent-[#6894c8]">
-                <span class="font-medium text-sm">原始</span>
+              <label style="border-color: var(--usumizuiro);" class="flex items-center justify-between gap-3 p-2.5 border rounded-xl cursor-pointer hover:bg-[#f3f9fb]">
+                <div class="flex items-center gap-3">
+                  <input type="radio" name="learningStatus" value="default" onchange="handleLearningStatusChange()" class="w-4 h-4 accent-[#6894c8]">
+                  <span class="font-medium text-sm">原始</span>
+                </div>
               </label>
-              <label style="border-color: var(--usumizuiro);" class="flex items-center gap-3 p-2.5 border rounded-xl cursor-pointer hover:bg-[#f3f9fb]">
-                <input type="radio" name="learningStatus" value="untouched_first" checked onchange="handleLearningStatusChange()" class="w-4 h-4 accent-[#6894c8]">
-                <span class="font-medium text-sm">完全未接觸</span>
+              <label style="border-color: var(--usumizuiro);" class="flex items-center justify-between gap-3 p-2.5 border rounded-xl cursor-pointer hover:bg-[#f3f9fb]">
+                <div class="flex items-center gap-3">
+                  <input type="radio" name="learningStatus" value="untouched_first" checked onchange="handleLearningStatusChange()" class="w-4 h-4 accent-[#6894c8]">
+                  <span class="font-medium text-sm">完全未接觸</span>
+                </div>
+                <span id="status-count-untouched" style="color: var(--misorairo);" class="text-xs font-bold">(0)</span>
               </label>
-              <label style="border-color: var(--usumizuiro);" class="flex items-center gap-3 p-2.5 border rounded-xl cursor-pointer hover:bg-[#f3f9fb]">
-                <input type="radio" name="learningStatus" value="bulb_only_first" onchange="handleLearningStatusChange()" class="w-4 h-4 accent-[#6894c8]">
-                <span class="font-medium text-sm">僅提示作答</span>
+              <label style="border-color: var(--usumizuiro);" class="flex items-center justify-between gap-3 p-2.5 border rounded-xl cursor-pointer hover:bg-[#f3f9fb]">
+                <div class="flex items-center gap-3">
+                  <input type="radio" name="learningStatus" value="bulb_only_first" onchange="handleLearningStatusChange()" class="w-4 h-4 accent-[#6894c8]">
+                  <span class="font-medium text-sm">僅提示作答</span>
+                </div>
+                <span id="status-count-bulb" style="color: var(--misorairo);" class="text-xs font-bold">(0)</span>
               </label>
-              <label style="border-color: var(--usumizuiro);" class="flex items-center gap-3 p-2.5 border rounded-xl cursor-pointer hover:bg-[#f3f9fb]">
-                <input type="radio" name="learningStatus" value="self_practiced_first" onchange="handleLearningStatusChange()" class="w-4 h-4 accent-[#6894c8]">
-                <span class="font-medium text-sm">已自主作答</span>
+              <label style="border-color: var(--usumizuiro);" class="flex items-center justify-between gap-3 p-2.5 border rounded-xl cursor-pointer hover:bg-[#f3f9fb]">
+                <div class="flex items-center gap-3">
+                  <input type="radio" name="learningStatus" value="self_practiced_first" onchange="handleLearningStatusChange()" class="w-4 h-4 accent-[#6894c8]">
+                  <span class="font-medium text-sm">已自主作答</span>
+                </div>
+                <span id="status-count-self" style="color: var(--misorairo);" class="text-xs font-bold">(0)</span>
               </label>
               <label style="border-color: var(--usumizuiro);" class="flex items-center gap-3 p-2.5 border rounded-xl cursor-pointer hover:bg-[#f3f9fb]">
                 <input type="radio" name="learningStatus" value="wrong_first" onchange="handleLearningStatusChange()" class="w-4 h-4 accent-[#6894c8]">
                 <div class="flex-1 flex items-center justify-between gap-2">
-                  <span class="font-medium text-sm">答錯</span>
                   <div class="flex items-center gap-1.5 text-sm">
+                    <span class="font-medium">答錯</span>
                     <input type="number" id="wrong-threshold" value="1" min="1" onchange="handleLearningStatusChange()" onkeyup="handleLearningStatusChange()" class="w-12 border rounded px-1.5 py-0.5 text-center font-bold">
                     <span class="font-medium">次優先</span>
                   </div>
+                  <span id="status-count-wrong" style="color: var(--misorairo);" class="text-xs font-bold">(0)</span>
                 </div>
               </label>
             </div>
@@ -1528,6 +1540,8 @@
       retryCount: 0,
       hasFirstFailed: false,
       assistMode: 'warmup',
+      statusMode: 'untouched_first',
+      wrongThreshold: 1,
       roundAttemptedCount: 0
     };
 
@@ -2423,11 +2437,30 @@
       return list;
     }
 
+    function updateStatusBreakdownCounts(matchedList) {
+      const list = Array.isArray(matchedList) ? matchedList : getFilteredCardList();
+      const untouchedCnt = list.filter(c => (appState.progress[c._id]?.practiceCount || 0) === 0 && (appState.progress[c._id]?.bulbCount || 0) === 0).length;
+      const bulbOnlyCnt  = list.filter(c => (appState.progress[c._id]?.practiceCount || 0) === 0 && (appState.progress[c._id]?.bulbCount || 0) > 0).length;
+      const selfDoneCnt  = list.filter(c => (appState.progress[c._id]?.practiceCount || 0) > 0).length;
+      const minWrong     = parseInt(document.getElementById('wrong-threshold')?.value) || 1;
+      const wrongCnt     = list.filter(c => (appState.progress[c._id]?.wrongCount || 0) >= minWrong).length;
+
+      const uEl = document.getElementById('status-count-untouched');
+      const bEl = document.getElementById('status-count-bulb');
+      const sEl = document.getElementById('status-count-self');
+      const wEl = document.getElementById('status-count-wrong');
+      if (uEl) uEl.textContent = `(${untouchedCnt})`;
+      if (bEl) bEl.textContent = `(${bulbOnlyCnt})`;
+      if (sEl) sEl.textContent = `(${selfDoneCnt})`;
+      if (wEl) wEl.textContent = `(${wrongCnt})`;
+    }
+
     function updateFilterMatchCount() {
       const matched = getFilteredCardList();
       document.getElementById('filter-total-count').textContent = matched.length;
       const tagCountEl = document.getElementById('tag-filter-match-count');
       if (tagCountEl) tagCountEl.textContent = matched.length;
+      updateStatusBreakdownCounts(matched);
     }
 
     function toggleFilterStepPanel(stepKey) {
@@ -2457,6 +2490,7 @@
           summaryStatusEl.textContent = '原始';
         }
       }
+      updateStatusBreakdownCounts();
     }
 
     function handleOrderModeChange() {
@@ -2550,6 +2584,8 @@
           currentStudy.currentIndex = startIndex;
           currentStudy.retryCount = 0;
           currentStudy.hasFirstFailed = false;
+          currentStudy.statusMode = 'default';
+          currentStudy.roundAttemptedCount = 0;
           switchView('study');
           renderCurrentFlashcard();
           return;
@@ -2593,6 +2629,8 @@
         currentStudy.currentIndex = startIndex;
         currentStudy.retryCount = 0;
         currentStudy.hasFirstFailed = false;
+        currentStudy.statusMode = 'default';
+        currentStudy.roundAttemptedCount = 0;
         switchView('study');
         renderCurrentFlashcard();
       } catch (err) {
@@ -2767,6 +2805,7 @@
         callGasPost({ action: 'saveTravel', travel: appState.travel }).catch(err => console.error('背景同步篩選紀錄失敗:', err));
       }
 
+      const minWrongVal = parseInt(document.getElementById('wrong-threshold')?.value) || 1;
       list.forEach(c => {
         c._usedBulbInRound = false;
         c._hasRecordedBulbInRound = false;
@@ -2779,6 +2818,8 @@
       currentStudy.currentIndex = 0;
       currentStudy.retryCount = 0;
       currentStudy.hasFirstFailed = false;
+      currentStudy.statusMode = statusMode;
+      currentStudy.wrongThreshold = minWrongVal;
       currentStudy.roundAttemptedCount = 0;
       switchView('study');
       renderCurrentFlashcard();
@@ -2928,18 +2969,57 @@
       appState.travel.lastCardId = card._id;
     }
 
+    function computeCriterionCompletedCount() {
+      const queue = Array.isArray(currentStudy.queue) ? currentStudy.queue : [];
+      const mode = currentStudy.statusMode || 'default';
+      if (mode === 'default') {
+        return Number(currentStudy.roundAttemptedCount) || 0;
+      }
+      if (mode === 'untouched_first') {
+        return queue.filter(c => {
+          const p = appState.progress[c._id];
+          return p && ((Number(p.practiceCount) || 0) > 0 || (Number(p.bulbCount) || 0) > 0);
+        }).length;
+      }
+      if (mode === 'bulb_only_first') {
+        return queue.filter(c => {
+          const p = appState.progress[c._id];
+          const pc = p ? (Number(p.practiceCount) || 0) : 0;
+          const bc = p ? (Number(p.bulbCount) || 0) : 0;
+          return !(pc === 0 && bc > 0);
+        }).length;
+      }
+      if (mode === 'self_practiced_first') {
+        return queue.filter(c => {
+          const p = appState.progress[c._id];
+          return p && (Number(p.practiceCount) || 0) > 0;
+        }).length;
+      }
+      if (mode === 'wrong_first') {
+        const minWrong = Number(currentStudy.wrongThreshold) || 1;
+        return queue.filter(c => {
+          const p = appState.progress[c._id];
+          const wc = p ? (Number(p.wrongCount) || 0) : 0;
+          return wc < minWrong;
+        }).length;
+      }
+      return Number(currentStudy.roundAttemptedCount) || 0;
+    }
+
     function updateRoundAttemptedDisplay() {
       const el = document.getElementById('study-progress-text');
       if (!el) return;
-      const done = Number(currentStudy.roundAttemptedCount) || 0;
       const total = Array.isArray(currentStudy.queue) ? currentStudy.queue.length : 0;
+      const done = computeCriterionCompletedCount();
       el.textContent = `${done} / ${total}`;
     }
 
     function markCardAttemptedInRound(card) {
-      if (!card || card._attemptedInRound) return;
-      card._attemptedInRound = true;
-      currentStudy.roundAttemptedCount = (Number(currentStudy.roundAttemptedCount) || 0) + 1;
+      if (!card) return;
+      if (!card._attemptedInRound) {
+        card._attemptedInRound = true;
+        currentStudy.roundAttemptedCount = (Number(currentStudy.roundAttemptedCount) || 0) + 1;
+      }
       updateRoundAttemptedDisplay();
     }
 
@@ -2976,6 +3056,7 @@
           .catch(err => console.error('背景同步燈泡紀錄失敗:', err));
       }
       updateCardStatsDisplay(appState.progress[card._id], false);
+      updateRoundAttemptedDisplay();
 
       if (mode === 'assist') {
         const currentStage = Number(card._bulbStage) || 0;
@@ -3134,6 +3215,7 @@
       }
 
       updateCardStatsDisplay(appState.progress[card._id], false);
+      updateRoundAttemptedDisplay();
 
       let prevKm = Number(appState.travel.currentKm) || 0;
       let deltaKm = 0;
