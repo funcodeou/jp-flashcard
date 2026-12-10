@@ -227,25 +227,60 @@ function openAlbumModal() {
   openModal('modal-album');
 }
 
+function recordPlacePassOnce(stopId, loopNum) {
+  if (!appState.travel.guidePassCounts || typeof appState.travel.guidePassCounts !== 'object') {
+    appState.travel.guidePassCounts = {};
+  }
+  if (!appState.travel.guidePassMarkers || typeof appState.travel.guidePassMarkers !== 'object') {
+    appState.travel.guidePassMarkers = {};
+  }
+  const marker = `${loopNum}_${stopId}`;
+  if (!appState.travel.guidePassMarkers[marker]) {
+    appState.travel.guidePassMarkers[marker] = true;
+    appState.travel.guidePassCounts[stopId] = (Number(appState.travel.guidePassCounts[stopId]) || 0) + 1;
+  }
+}
+
+function getUnlockedArticleCountForPlace(stopId) {
+  const map = appState.travel?.guidePassCounts || {};
+  const count = Number(map[stopId]) || 0;
+  return Math.max(1, count);
+}
+
+function openCurrentStopTravelGuide() {
+  const currentKm = Number(appState.travel?.currentKm) || 0;
+  const idx = getCurrentStopIndex(currentKm);
+  const stop = JAPAN_ROUTE[idx] || JAPAN_ROUTE[0];
+  if (typeof openTravelGuideModal === 'function') {
+    openTravelGuideModal(stop.id, stop.name);
+  }
+}
+
 function checkTravelMilestones(km) {
   const loop = appState.travel.loop;
+  recordPlacePassOnce('tokyo_start', loop);
   for (const stop of JAPAN_ROUTE) {
     const key = `loop${loop}_${stop.id}`;
-    if (km >= stop.km && !appState.travel.unlockedMilestones[key]) {
-      appState.travel.unlockedMilestones[key] = {
-        unlockedAt: new Date().toLocaleDateString(),
-        customPhoto: ''
-      };
-      document.getElementById('unlock-city-name').textContent = stop.name;
-      document.getElementById('unlock-city-desc').textContent = stop.desc;
-      document.getElementById('unlock-illustration').innerHTML = generatePostcardSVG(stop, '');
-      openModal('modal-milestone-unlock');
+    if (km >= stop.km) {
+      recordPlacePassOnce(stop.id, loop);
+      if (!appState.travel.unlockedMilestones[key]) {
+        appState.travel.unlockedMilestones[key] = {
+          unlockedAt: new Date().toLocaleDateString(),
+          customPhoto: ''
+        };
+        document.getElementById('unlock-city-name').textContent = stop.name;
+        document.getElementById('unlock-city-desc').textContent = stop.desc;
+        document.getElementById('unlock-illustration').innerHTML = generatePostcardSVG(stop, '');
+        openModal('modal-milestone-unlock');
+      }
     }
   }
   if (km >= 3000) {
     appState.travel.loop += 1;
     appState.travel.currentKm = 0;
-    const nextStartKey = `loop${appState.travel.loop}_tokyo_start`;
+    const nextLoop = appState.travel.loop;
+    recordPlacePassOnce('tokyo_start', nextLoop);
+    const nextStartKey = `loop${nextLoop}_tokyo_start`;
     appState.travel.unlockedMilestones[nextStartKey] = {
       unlockedAt: new Date().toLocaleDateString(),
       customPhoto: ''
@@ -384,10 +419,10 @@ function renderMilestonesAlbum() {
       `;
     }
     return `
-      <div style="border-color: var(--mizuiro); background-color: var(--bg-tint);" class="border-2 rounded-2xl overflow-hidden shadow-sm">
+      <div onclick="openTravelGuideModal('${stop.id}', '${escapeHtml(stop.name)}')" style="border-color: var(--mizuiro); background-color: var(--bg-tint);" class="border-2 rounded-2xl overflow-hidden shadow-sm cursor-pointer hover:shadow-md hover:border-[#6894c8] transition">
         <div class="h-36 w-full relative">
           ${generatePostcardSVG(stop, record.customPhoto, false)}
-          <label class="absolute bottom-2 right-2 bg-white/90 hover:bg-white text-xs font-bold px-2.5 py-1 rounded-lg shadow cursor-pointer transition">
+          <label onclick="event.stopPropagation()" class="absolute bottom-2 right-2 bg-white/90 hover:bg-white text-xs font-bold px-2.5 py-1 rounded-lg shadow cursor-pointer transition">
             📷 替換照片
             <input type="file" accept="image/*" class="hidden" onchange="handleCustomPhotoUpload(event, '${key}')">
           </label>

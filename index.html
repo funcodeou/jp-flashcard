@@ -701,20 +701,11 @@
               </button>
             </div>
 
-            <!-- 放大的里程碑插畫圖示 -->
-            <div id="current-milestone-thumb" style="border-color: var(--mizuiro);" class="w-full h-48 sm:h-56 rounded-2xl overflow-hidden border shadow-sm"></div>
+            <!-- 地點名稱移至插畫上方（點擊開啟當地旅遊導覽手冊） -->
+            <div id="current-milestone-title" onclick="openCurrentStopTravelGuide()" class="font-bold text-base sm:text-lg leading-snug cursor-pointer hover:text-[#6894c8] transition" style="color: var(--ink-deep);">東京都（東京車站）</div>
 
-            <!-- 站名與「已解鎖」狀態膠囊 -->
-            <div class="space-y-1.5">
-              <div id="current-milestone-title" class="font-bold text-base sm:text-lg leading-snug" style="color: var(--ink-deep);">東京都（東京車站）</div>
-              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold" style="background-color: var(--bg-tint); color: var(--misorairo);">
-                <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                  <polyline points="22 4 12 14.01 9 11.01"/>
-                </svg>
-                <span>已解鎖</span>
-              </div>
-            </div>
+            <!-- 放大的里程碑插畫圖示（點擊開啟當地旅遊導覽手冊） -->
+            <div id="current-milestone-thumb" onclick="openCurrentStopTravelGuide()" style="border-color: var(--mizuiro);" class="w-full h-48 sm:h-56 rounded-2xl overflow-hidden border shadow-sm cursor-pointer hover:opacity-95 transition"></div>
           </div>
         </div>
       </div>
@@ -1097,24 +1088,78 @@
   <!-- ==================== 彈窗 7：完整 47 都道府縣里程碑明信片相簿 ==================== -->
   <div id="modal-album" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
     <div style="border-color: var(--mizuiro);" class="bg-white rounded-2xl border-2 max-w-3xl w-full p-6 space-y-4 shadow-2xl my-8">
-      <div style="border-color: var(--usumizuiro);" class="border-b pb-3 space-y-1">
-        <div class="flex items-center justify-between">
-          <h3 class="text-lg font-bold flex items-center gap-2" style="color: var(--ink-deep);">
-            <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0" style="color: var(--misorairo);" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-              <circle cx="12" cy="13" r="4"/>
-            </svg>
-            <span>47都道府縣打卡</span>
-          </h3>
-          <button onclick="closeModal('modal-album')" class="text-slate-400 hover:text-slate-600">✕</button>
-        </div>
-        <p class="text-xs text-slate-500">抵達縣市自動解鎖，可替換照片</p>
+      <div style="border-color: var(--usumizuiro);" class="border-b pb-3 flex items-center justify-between">
+        <h3 class="text-lg font-bold flex items-center gap-2" style="color: var(--ink-deep);">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0" style="color: var(--misorairo);" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+          <span>47都道府縣打卡</span>
+        </h3>
+        <button type="button" onclick="closeModal('modal-album')" class="text-slate-400 hover:text-slate-600 text-lg leading-none px-1" title="關閉">✕</button>
       </div>
 
       <div id="milestones-album" class="max-h-[65vh] overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3.5 pr-1"></div>
+    </div>
+  </div>
 
-      <div style="border-color: var(--usumizuiro);" class="flex justify-end border-t pt-3">
-        <button type="button" onclick="closeModal('modal-album')" class="btn-misora px-6 py-2 font-bold rounded-xl text-sm">關閉</button>
+  <!-- ==================== 彈窗 8：當地旅遊導覽手冊（雲端 TXT 逐篇解鎖閱讀） ==================== -->
+  <div id="modal-travel-guide" class="hidden fixed inset-0 bg-slate-900/55 backdrop-blur-sm z-[60] flex items-center justify-center p-4 overflow-y-auto">
+    <div style="border-color: var(--mizuiro);" class="bg-white rounded-2xl border-2 max-w-2xl w-full shadow-2xl overflow-hidden my-8">
+      <!-- 頂部區塊：左側地點標題；右側單層外框＋直線分隔語系切換組 ＋ 返回鍵 ← -->
+      <div class="p-4 sm:p-5 border-b flex items-center justify-between gap-3" style="border-color: var(--usumizuiro); background-color: var(--bg-tint);">
+        <div class="min-w-0">
+          <div class="text-xs font-bold" style="color: var(--misorairo);">當地旅遊導覽手冊</div>
+          <h3 id="guide-city-title" class="text-lg sm:text-xl font-bold truncate mt-0.5" style="color: var(--ink-deep);"></h3>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="inline-flex items-stretch rounded-xl border bg-white overflow-hidden shadow-2xs h-9" style="border-color: var(--mizuiro);">
+            <button type="button" onclick="handleGuideSingleLangToggle()" id="btn-guide-lang-single"
+              class="px-3.5 text-xs font-bold transition flex items-center justify-center">
+              中文
+            </button>
+            <div class="w-px self-stretch" style="background-color: var(--mizuiro);"></div>
+            <button type="button" onclick="setGuideLangMode('bilingual')" id="btn-guide-lang-bilingual"
+              class="px-3.5 text-xs font-bold transition flex items-center justify-center">
+              中日
+            </button>
+          </div>
+
+          <button type="button" onclick="returnToAlbumFromGuide()"
+            style="background-color: #ffffff; border-color: var(--mizuiro); color: var(--ink-deep);"
+            class="w-9 h-9 rounded-xl border hover:bg-[#bce2e8]/40 transition flex items-center justify-center shrink-0 shadow-2xs"
+            title="返回 47 都道府縣打卡">
+            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"/>
+              <polyline points="12 19 5 12 12 5"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 可收合「文章目錄」 -->
+      <div class="px-4 sm:px-5 py-3 border-b bg-white space-y-2.5" style="border-color: var(--usumizuiro);">
+        <button type="button" onclick="toggleGuideToc()"
+          style="border-color: var(--mizuiro); background-color: var(--bg-tint); color: var(--ink-deep);"
+          class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-bold hover:bg-[#bce2e8]/40 transition shadow-2xs">
+          <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" style="color: var(--misorairo);" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <line x1="9" y1="4" x2="9" y2="20"/>
+          </svg>
+          <span>文章目錄</span>
+          <span id="guide-toc-chevron" class="text-[11px] text-slate-400">▾</span>
+        </button>
+
+        <div id="guide-toc-list" class="hidden rounded-2xl border p-2 space-y-1" style="border-color: var(--usumizuiro); background-color: var(--bg-tint);"></div>
+      </div>
+
+      <!-- 導覽文章閱讀主體 -->
+      <div id="guide-reading-body" class="p-5 sm:p-6 space-y-4 max-h-[62vh] overflow-y-auto">
+        <div class="border-b pb-3" style="border-color: var(--usumizuiro);">
+          <h4 id="guide-article-title" class="text-lg sm:text-xl font-bold" style="color: var(--ink-deep);"></h4>
+        </div>
+        <div id="guide-sentences-container" class="space-y-3"></div>
       </div>
     </div>
   </div>
@@ -1141,6 +1186,7 @@
     <script src="data/palettes.js"></script>
   <script src="data/japan-travel.js"></script>
   <script src="js/study-engine.js"></script>
+  <script src="js/travel-guide.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
