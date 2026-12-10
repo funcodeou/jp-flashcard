@@ -132,12 +132,17 @@ function extractUniqueCommaTokens(card, colName) {
   return parts.length > 0 ? parts : ['__EMPTY__'];
 }
 
+function getSelectedFilterTags() {
+  return Array.from(document.querySelectorAll('.filter-val-cb:checked')).map(cb => String(cb.value));
+}
+
 function handleFilterCustomColChange() {
   const colName = document.getElementById('filter-custom-col').value;
   const wrapper = document.getElementById('filter-custom-values-wrapper');
   const listContainer = document.getElementById('filter-custom-values-list');
 
   if (!colName) {
+    listContainer.innerHTML = '';
     wrapper.classList.add('hidden');
     updateUnitSummaryText();
     updateFilterMatchCount();
@@ -161,12 +166,12 @@ function handleFilterCustomColChange() {
       const labelText = val === '__EMPTY__' ? '（空白）' : val;
       return `
         <label style="border-color: var(--usumizuiro);" class="flex items-center gap-2 cursor-pointer bg-white px-2.5 py-1.5 rounded-lg border hover:bg-[#f3f9fb] whitespace-nowrap">
-          <input type="checkbox" value="${escapeHtml(val)}" onchange="handleFilterValueCheckboxChange()" class="filter-val-cb rounded accent-[#6894c8] shrink-0">
+          <input type="checkbox" value="${escapeHtml(val)}" data-col-idx="${colIdx}" onchange="handleFilterValueCheckboxChange()" class="filter-val-cb rounded accent-[#6894c8] shrink-0">
           <span class="text-xs font-medium" title="${escapeHtml(labelText)}">${escapeHtml(labelText)}</span>
         </label>
       `;
     }).join('');
-    return `<div class="flex flex-col gap-1.5 shrink-0 min-w-[120px]">${itemsHtml}</div>`;
+    return `<div class="flex flex-col gap-1.5 shrink-0 min-w-[110px]">${itemsHtml}</div>`;
   }).join('');
 
   wrapper.classList.remove('hidden');
@@ -189,9 +194,7 @@ function updateUnitSummaryText() {
     return;
   }
   const selectedOptText = selectEl.options[selectEl.selectedIndex]?.textContent || '預設分類';
-  const checkedLabels = Array.from(document.querySelectorAll('.filter-val-cb:checked')).map(cb => {
-    return cb.value === '__EMPTY__' ? '（空白）' : cb.value;
-  });
+  const checkedLabels = getSelectedFilterTags().map(val => (val === '__EMPTY__' ? '（空白）' : val));
   if (checkedLabels.length === 0) {
     summaryEl.textContent = `${selectedOptText}：全部（未限定標籤）`;
   } else {
@@ -205,13 +208,14 @@ function toggleAllFilterValues(checked) {
   updateFilterMatchCount();
 }
 
-function getFilteredCardList() {
+// 第一層篩選：僅依「考題單元／標籤交集」過濾卡片
+function getUnitFilteredCardList() {
   const customCol = document.getElementById('filter-custom-col').value;
   let list = [...currentStudy.allValidCards];
   const isTextTopic = currentStudy.topic && isTextTopicConfig(currentStudy.topic);
 
   if (customCol) {
-    const selectedVals = Array.from(document.querySelectorAll('.filter-val-cb:checked')).map(cb => cb.value);
+    const selectedVals = getSelectedFilterTags();
     if (selectedVals.length > 0) {
       list = list.filter(card => {
         const tokenSet = new Set(extractUniqueCommaTokens(card, customCol));
@@ -223,6 +227,33 @@ function getFilteredCardList() {
   }
 
   return list;
+}
+
+// 第二層篩選：在「標籤篩選結果」上再依「學習狀態」嚴格篩選
+function filterCardsByLearningStatus(unitMatchedList, statusMode, minWrong) {
+  const list = Array.isArray(unitMatchedList) ? unitMatchedList : getUnitFilteredCardList();
+  if (statusMode === 'untouched_first') {
+    return list.filter(c => getCardStatusFlags(c._id).isUntouched);
+  }
+  if (statusMode === 'bulb_only_first') {
+    return list.filter(c => getCardStatusFlags(c._id).isBulbOnly);
+  }
+  if (statusMode === 'self_practiced_first') {
+    return list.filter(c => getCardStatusFlags(c._id).isSelfDone);
+  }
+  if (statusMode === 'wrong_first') {
+    return list.filter(c => getCardStatusFlags(c._id).wrongCount >= minWrong);
+  }
+  return [...list];
+}
+
+// 取得最終符合「標籤交集 ＋ 學習狀態」的完整卡片清單
+function getFilteredCardList() {
+  const unitMatched = getUnitFilteredCardList();
+  const checkedStatus = document.querySelector('input[name="learningStatus"]:checked');
+  const statusMode = checkedStatus ? checkedStatus.value : 'default';
+  const minWrongVal = parseInt(document.getElementById('wrong-threshold')?.value) || 1;
+  return filterCardsByLearningStatus(unitMatched, statusMode, minWrongVal);
 }
 
 function getCardStatusFlags(cardId) {
@@ -242,23 +273,16 @@ function getCardStatusFlags(cardId) {
 
 function sortCardsByLearningStatus(list, statusMode, orderMode, minWrong) {
   const maybeShuffle = arr => (orderMode === 'shuffle' ? shuffleArrayInPlace(arr) : arr);
-  if (statusMode === 'untouched_first' || statusMode === 'bulb_only_first' || statusMode === 'self_practiced_first') {
-    const gUntouched = maybeShuffle(list.filter(c => getCardStatusFlags(c._id).isUntouched));
-    const gBulbOnly  = maybeShuffle(list.filter(c => getCardStatusFlags(c._id).isBulbOnly));
-    const gSelfDone  = maybeShuffle(list.filter(c => getCardStatusFlags(c._id).isSelfDone));
-    if (statusMode === 'untouched_first')      return [...gUntouched, ...gBulbOnly, ...gSelfDone];
-    if (statusMode === 'bulb_only_first')      return [...gBulbOnly, ...gUntouched, ...gSelfDone];
-    if (statusMode === 'self_practiced_first') return [...gSelfDone, ...gBulbOnly, ...gUntouched];
-  }
-  if (statusMode === 'wrong_first') {
-    const priorityWrong = maybeShuffle(list.filter(c => getCardStatusFlags(c._id).wrongCount >= minWrong));
-    const others        = maybeShuffle(list.filter(c => getCardStatusFlags(c._id).wrongCount < minWrong));
-    return [...priorityWrong, ...others];
-  }
-  return maybeShuffle([...list]);
+  const filtered = filterCardsByLearningStatus(list, statusMode, minWrong);
+  return maybeShuffle([...filtered]);
 }
 
 function resetFilterViewState() {
+  const customColSelect = document.getElementById('filter-custom-col');
+  if (customColSelect) customColSelect.value = '';
+  const listContainer = document.getElementById('filter-custom-values-list');
+  if (listContainer) listContainer.innerHTML = '';
+  document.getElementById('filter-custom-values-wrapper')?.classList.add('hidden');
   document.getElementById('summary-filter-unit').textContent = '不限欄位';
   const defaultStatusRadio = document.querySelector('input[name="learningStatus"][value="untouched_first"]');
   if (defaultStatusRadio) defaultStatusRadio.checked = true;
@@ -275,8 +299,8 @@ function resetFilterViewState() {
   switchView('filter');
 }
 
-function updateStatusBreakdownCounts(matchedList) {
-  const list = Array.isArray(matchedList) ? matchedList : getFilteredCardList();
+function updateStatusBreakdownCounts(unitMatchedList) {
+  const list = Array.isArray(unitMatchedList) ? unitMatchedList : getUnitFilteredCardList();
   const minWrong = parseInt(document.getElementById('wrong-threshold')?.value) || 1;
   let untouchedCnt = 0, bulbOnlyCnt = 0, selfDoneCnt = 0, wrongCnt = 0;
 
@@ -299,11 +323,22 @@ function updateStatusBreakdownCounts(matchedList) {
 }
 
 function updateFilterMatchCount() {
-  const matched = getFilteredCardList();
-  document.getElementById('filter-total-count').textContent = matched.length;
+  const unitMatched = getUnitFilteredCardList();
   const tagCountEl = document.getElementById('tag-filter-match-count');
-  if (tagCountEl) tagCountEl.textContent = matched.length;
-  updateStatusBreakdownCounts(matched);
+  if (tagCountEl) tagCountEl.textContent = unitMatched.length;
+  updateStatusBreakdownCounts(unitMatched);
+
+  const finalMatched = getFilteredCardList();
+  const totalEl = document.getElementById('filter-total-count');
+  if (totalEl) totalEl.textContent = finalMatched.length;
+
+  const startBtn = document.getElementById('btn-start-study');
+  if (startBtn) {
+    const isZero = finalMatched.length === 0;
+    startBtn.disabled = isZero;
+    startBtn.classList.toggle('opacity-50', isZero);
+    startBtn.classList.toggle('cursor-not-allowed', isZero);
+  }
 }
 
 function toggleFilterStepPanel(stepKey) {
@@ -333,7 +368,7 @@ function handleLearningStatusChange() {
       summaryStatusEl.textContent = '原始';
     }
   }
-  updateStatusBreakdownCounts();
+  updateFilterMatchCount();
 }
 
 function handleOrderModeChange() {
@@ -575,15 +610,13 @@ function startStudySession() {
   const checkedStatus = document.querySelector('input[name="learningStatus"]:checked');
   const statusMode = checkedStatus ? checkedStatus.value : 'default';
 
-  let list = getFilteredCardList();
+  const minWrongVal = parseInt(document.getElementById('wrong-threshold')?.value) || 1;
+  let list = sortCardsByLearningStatus(getUnitFilteredCardList(), statusMode, orderMode, minWrongVal);
 
   if (list.length === 0) {
-    alert('沒有符合篩選條件的卡片！請調整勾選項目或篩選條件。');
+    alert('目前符合篩選條件的卡片為 0 張，無法進入練習！請調整標籤或學習狀態條件。');
     return;
   }
-
-  const minWrongVal = parseInt(document.getElementById('wrong-threshold')?.value) || 1;
-  list = sortCardsByLearningStatus(list, statusMode, orderMode, minWrongVal);
 
   if (currentStudy.topic && currentStudy.topic.Topic_ID) {
     if (!appState.travel.topicFilters || typeof appState.travel.topicFilters !== 'object') {
