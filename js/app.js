@@ -174,11 +174,13 @@ function isTextTopicConfig(cfg) {
 function getTextTopicMeta(cfg) {
   if (cfg && cfg.Hint_Cols_JSON && typeof cfg.Hint_Cols_JSON === 'object' && !Array.isArray(cfg.Hint_Cols_JSON)) {
     return {
+      folderId: String(cfg.Hint_Cols_JSON.folderId || ''),
+      folderName: String(cfg.Hint_Cols_JSON.folderName || ''),
       categories: Array.isArray(cfg.Hint_Cols_JSON.categories) ? cfg.Hint_Cols_JSON.categories : [],
       articleIds: Array.isArray(cfg.Hint_Cols_JSON.articleIds) ? cfg.Hint_Cols_JSON.articleIds : []
     };
   }
-  return { categories: [], articleIds: [] };
+  return { folderId: '', folderName: '', categories: [], articleIds: [] };
 }
 
 function renderHomeTopics() {
@@ -282,36 +284,80 @@ async function openAddSentenceTopicModal() {
   }
 }
 
+let cachedTextSubfolders = [];
+
 async function openAddTextTopicModal(presetCfg) {
   if (!GAS_URL) return openApiModal();
   editingTextTopicId = presetCfg ? presetCfg.Topic_ID : null;
   document.getElementById('text-topic-modal-title').textContent = presetCfg ? '✏️ 編輯文本複習主題' : '📄 添加文本複習主題';
   document.getElementById('text-topic-name').value = presetCfg ? presetCfg.Topic_Name : '';
+  const folderSelect = document.getElementById('text-topic-folder-select');
   setLoading(true);
   try {
-    const res = await callGasGet({ action: 'getArticleLibrary' });
-    cachedArticleLibrary = res.articles || [];
-    renderTextSyncErrors(res.errors || []);
-    const presetMeta = presetCfg ? getTextTopicMeta(presetCfg) : { categories: [] };
-    renderTextTopicCategoryColumns(presetMeta.categories);
+    const folders = await callGasGet({ action: 'getTextSubfolders' });
+    cachedTextSubfolders = Array.isArray(folders) ? folders : [];
+    folderSelect.innerHTML = '<option value="">-- 請先選擇資料夾 --</option>' +
+      cachedTextSubfolders.map(f => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.name)}</option>`).join('');
+
+    const presetMeta = presetCfg ? getTextTopicMeta(presetCfg) : { folderId: '', categories: [] };
+    if (presetMeta.folderId && cachedTextSubfolders.some(f => f.id === presetMeta.folderId)) {
+      folderSelect.value = presetMeta.folderId;
+      const res = await callGasGet({ action: 'getArticleLibrary', folderId: presetMeta.folderId });
+      cachedArticleLibrary = res.articles || [];
+      renderTextSyncErrors(res.errors || []);
+      renderTextTopicCategoryColumns(presetMeta.categories);
+    } else {
+      cachedArticleLibrary = [];
+      renderTextSyncErrors([]);
+      renderTextTopicCategoryColumns([]);
+    }
     openModal('modal-add-text-topic');
   } catch (err) {
-    alert('載入文章索引失敗：' + err.message);
+    alert('載入雲端硬碟資料夾清單失敗：' + err.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function handleTextTopicFolderChange() {
+  const folderSelect = document.getElementById('text-topic-folder-select');
+  const folderId = folderSelect ? folderSelect.value : '';
+  if (!folderId) {
+    cachedArticleLibrary = [];
+    renderTextSyncErrors([]);
+    renderTextTopicCategoryColumns([]);
+    return;
+  }
+  const nameInput = document.getElementById('text-topic-name');
+  if (nameInput && !nameInput.value.trim()) {
+    const optText = folderSelect.options[folderSelect.selectedIndex]?.textContent || '';
+    if (optText) nameInput.value = optText;
+  }
+  setLoading(true);
+  try {
+    const res = await callGasGet({ action: 'getArticleLibrary', folderId });
+    cachedArticleLibrary = res.articles || [];
+    renderTextSyncErrors(res.errors || []);
+    renderTextTopicCategoryColumns([]);
+  } catch (err) {
+    alert('讀取資料夾內文本失敗：' + err.message);
   } finally {
     setLoading(false);
   }
 }
 
 async function forceSyncArticleLibrary() {
+  const folderId = document.getElementById('text-topic-folder-select')?.value || '';
+  if (!folderId) return;
   setLoading(true);
   try {
     const selectedBefore = Array.from(document.querySelectorAll('.text-cat-cb:checked')).map(cb => cb.value);
-    const res = await callGasGet({ action: 'syncArticles', force: 'true' });
+    const res = await callGasGet({ action: 'getArticleLibrary', folderId, force: 'true' });
     cachedArticleLibrary = res.articles || [];
     renderTextSyncErrors(res.errors || []);
     renderTextTopicCategoryColumns(selectedBefore);
   } catch (err) {
-    alert('重新同步 TXT 索引失敗：' + err.message);
+    alert('重新同步資料夾文本失敗：' + err.message);
   } finally {
     setLoading(false);
   }
@@ -347,7 +393,11 @@ function renderTextTopicCategoryColumns(selectedCategories) {
   });
 
   if (columnSets.length === 0) {
-    listContainer.innerHTML = `<div class="text-xs text-slate-400 py-2">尚無文章索引，請先於試算表 TextFiles 登錄 TXT 檔案。</div>`;
+    const hasFolder = Boolean(document.getElementById('text-topic-folder-select')?.value);
+    const hintText = hasFolder
+      ? '此資料夾內尚無符合格式的 .txt 文本或 @category 標籤。'
+      : '請先於上方選擇雲端硬碟資料夾以讀取文本。';
+    listContainer.innerHTML = `<div class="text-xs text-slate-400 py-2">${hintText}</div>`;
     updateTextTopicMatchedPreview();
     return;
   }
@@ -406,11 +456,18 @@ function updateTextTopicMatchedPreview() {
 
 async function submitNewTextTopic() {
   const topicName = document.getElementById('text-topic-name').value.trim();
+  const folderSelect = document.getElementById('text-topic-folder-select');
+  const folderId = folderSelect ? folderSelect.value : '';
+  const folderName = folderSelect ? (folderSelect.options[folderSelect.selectedIndex]?.textContent || '') : '';
   const categories = Array.from(document.querySelectorAll('.text-cat-cb:checked')).map(cb => cb.value);
   const matched = getMatchedArticlesForTextModal();
 
   if (!topicName) {
     alert('請輸入文本主題名稱！');
+    return;
+  }
+  if (!folderId) {
+    alert('請先選擇雲端硬碟資料夾！');
     return;
   }
   if (matched.length === 0) {
@@ -424,6 +481,8 @@ async function submitNewTextTopic() {
     const configPayload = {
       sourceType: 'text',
       topicName: topicName,
+      folderId: folderId,
+      folderName: folderName,
       categories: categories,
       articleIds: []
     };
@@ -646,6 +705,7 @@ async function handleClearSelectedProgress() {
         const meta = getTextTopicMeta(cfg);
         const res = await callGasGet({
           action: 'getTextCards',
+          folderId: meta.folderId || '',
           categoriesJson: JSON.stringify(meta.categories || []),
           articleIdsJson: JSON.stringify(meta.articleIds || [])
         });

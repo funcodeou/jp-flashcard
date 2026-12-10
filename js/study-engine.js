@@ -8,6 +8,7 @@ async function prepareTopicFilter(topicId) {
       const meta = getTextTopicMeta(topic);
       const res = await callGasGet({
         action: 'getTextCards',
+        folderId: meta.folderId || '',
         categoriesJson: JSON.stringify(meta.categories || []),
         articleIdsJson: JSON.stringify(meta.articleIds || [])
       });
@@ -17,7 +18,7 @@ async function prepareTopicFilter(topicId) {
       currentStudy.allValidCards = (res.cards || []).map(c => ({
         ...c,
         _sourceType: 'text',
-        _colC: c._articleId ? `${c._articleId} (${c._articleTitle || ''})` : (c._category || '')
+        _colC: c._category || ''
       }));
 
       document.getElementById('filter-topic-title').textContent = topic.Topic_Name;
@@ -212,16 +213,13 @@ function toggleAllFilterValues(checked) {
 function getUnitFilteredCardList() {
   const customCol = document.getElementById('filter-custom-col').value;
   let list = [...currentStudy.allValidCards];
-  const isTextTopic = currentStudy.topic && isTextTopicConfig(currentStudy.topic);
 
   if (customCol) {
     const selectedVals = getSelectedFilterTags();
     if (selectedVals.length > 0) {
       list = list.filter(card => {
         const tokenSet = new Set(extractUniqueCommaTokens(card, customCol));
-        return isTextTopic
-          ? selectedVals.some(reqTag => tokenSet.has(reqTag))
-          : selectedVals.every(reqTag => tokenSet.has(reqTag));
+        return selectedVals.every(reqTag => tokenSet.has(reqTag));
       });
     }
   }
@@ -438,6 +436,7 @@ async function quickResumeTopic(topicId) {
       const meta = getTextTopicMeta(topic);
       const res = await callGasGet({
         action: 'getTextCards',
+        folderId: meta.folderId || '',
         categoriesJson: JSON.stringify(meta.categories || []),
         articleIdsJson: JSON.stringify(meta.articleIds || [])
       });
@@ -679,6 +678,21 @@ function updateStudyInfoBarKm() {
   kmEl.textContent = `${appState.travel.currentKm} km`;
 }
 
+function buildTextArticleTitleHeaderHtml(card, side) {
+  const accentVar = side === 'front' ? 'var(--front-accent)' : 'var(--back-accent)';
+  const paleVar = side === 'front' ? 'var(--front-pale)' : 'var(--back-pale)';
+  const inkVar = side === 'front' ? 'var(--front-ink)' : 'var(--back-ink)';
+  const titleJa = String(card._titleJa || card._articleTitle || '').trim();
+  const titleZh = String(card._titleZh || '').trim();
+  if (!titleJa && !titleZh) return '';
+  return `
+    <div class="pb-2 mb-2 border-b space-y-0.5" style="border-color: ${paleVar}; color: ${inkVar};">
+      ${titleJa ? `<div class="japanese-text font-bold text-xs sm:text-sm" style="color: ${accentVar};">${escapeHtml(titleJa)}</div>` : ''}
+      ${titleZh && titleZh !== titleJa ? `<div class="text-xs font-medium opacity-85">${escapeHtml(titleZh)}</div>` : ''}
+    </div>
+  `;
+}
+
 function renderCurrentFlashcard() {
   const card = currentStudy.queue[currentStudy.currentIndex];
   const topic = currentStudy.topic;
@@ -750,12 +764,17 @@ function renderCurrentFlashcard() {
     const prevAnsweredSameArticle = currentStudy.queue
       .slice(0, currentStudy.currentIndex)
       .filter(prevCard => prevCard._sourceType === 'text' && prevCard._articleId === card._articleId);
+    const titleHeaderHtml = buildTextArticleTitleHeaderHtml(card, 'front');
 
     if (hintBtn) hintBtn.classList.remove('hidden');
     if (prevAnsweredSameArticle.length === 0) {
-      hintsArea.innerHTML = `<div class="text-xs opacity-70" style="color: var(--front-ink);">本篇尚無已作答的上下文句子。</div>`;
+      hintsArea.innerHTML = `
+        ${titleHeaderHtml}
+        <div class="text-xs opacity-70" style="color: var(--front-ink);">本篇尚無已作答的上下文句子。</div>
+      `;
     } else {
       hintsArea.innerHTML = `
+        ${titleHeaderHtml}
         <div class="text-xs font-bold mb-1.5" style="color: var(--front-accent);">📖 已作答日文句子：</div>
         <div class="space-y-1.5 japanese-text leading-relaxed" style="color: var(--front-ink);">
           ${prevAnsweredSameArticle.map(p => {
@@ -1167,9 +1186,11 @@ async function evaluateAnswer(userInput, isSkipped) {
     const answeredIncludingCurrent = currentStudy.queue
       .slice(0, currentStudy.currentIndex + 1)
       .filter(prevCard => prevCard._sourceType === 'text' && prevCard._articleId === card._articleId);
+    const backTitleHeaderHtml = buildTextArticleTitleHeaderHtml(card, 'back');
 
     if (ansBtn) ansBtn.classList.remove('hidden');
     ansArea.innerHTML = `
+      ${backTitleHeaderHtml}
       <div class="text-xs font-bold mb-1.5" style="color: var(--back-accent);">📖 已作答日文句子：</div>
       <div class="space-y-1.5 japanese-text leading-relaxed" style="color: var(--back-ink);">
         ${answeredIncludingCurrent.map(p => {
