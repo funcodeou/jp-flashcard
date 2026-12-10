@@ -299,17 +299,15 @@ async function openAddTextTopicModal(presetCfg) {
     folderSelect.innerHTML = '<option value="">-- 請先選擇資料夾 --</option>' +
       cachedTextSubfolders.map(f => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.name)}</option>`).join('');
 
-    const presetMeta = presetCfg ? getTextTopicMeta(presetCfg) : { folderId: '', categories: [] };
+    const presetMeta = presetCfg ? getTextTopicMeta(presetCfg) : { folderId: '' };
     if (presetMeta.folderId && cachedTextSubfolders.some(f => f.id === presetMeta.folderId)) {
       folderSelect.value = presetMeta.folderId;
       const res = await callGasGet({ action: 'getArticleLibrary', folderId: presetMeta.folderId });
       cachedArticleLibrary = res.articles || [];
       renderTextSyncErrors(res.errors || []);
-      renderTextTopicCategoryColumns(presetMeta.categories);
     } else {
       cachedArticleLibrary = [];
       renderTextSyncErrors([]);
-      renderTextTopicCategoryColumns([]);
     }
     openModal('modal-add-text-topic');
   } catch (err) {
@@ -325,7 +323,6 @@ async function handleTextTopicFolderChange() {
   if (!folderId) {
     cachedArticleLibrary = [];
     renderTextSyncErrors([]);
-    renderTextTopicCategoryColumns([]);
     return;
   }
   const nameInput = document.getElementById('text-topic-name');
@@ -338,26 +335,8 @@ async function handleTextTopicFolderChange() {
     const res = await callGasGet({ action: 'getArticleLibrary', folderId });
     cachedArticleLibrary = res.articles || [];
     renderTextSyncErrors(res.errors || []);
-    renderTextTopicCategoryColumns([]);
   } catch (err) {
     alert('讀取資料夾內文本失敗：' + err.message);
-  } finally {
-    setLoading(false);
-  }
-}
-
-async function forceSyncArticleLibrary() {
-  const folderId = document.getElementById('text-topic-folder-select')?.value || '';
-  if (!folderId) return;
-  setLoading(true);
-  try {
-    const selectedBefore = Array.from(document.querySelectorAll('.text-cat-cb:checked')).map(cb => cb.value);
-    const res = await callGasGet({ action: 'getArticleLibrary', folderId, force: 'true' });
-    cachedArticleLibrary = res.articles || [];
-    renderTextSyncErrors(res.errors || []);
-    renderTextTopicCategoryColumns(selectedBefore);
-  } catch (err) {
-    alert('重新同步資料夾文本失敗：' + err.message);
   } finally {
     setLoading(false);
   }
@@ -376,91 +355,11 @@ function renderTextSyncErrors(errors) {
     errors.map(e => `<div>• [${escapeHtml(e.fileKey || '')}] <strong>${escapeHtml(e.articleId || '')}</strong>（${escapeHtml(e.sentenceNo || '-')}）：${escapeHtml(e.reason || '')}</div>`).join('');
 }
 
-function renderTextTopicCategoryColumns(selectedCategories) {
-  const listContainer = document.getElementById('text-topic-category-list');
-  const selectedSet = new Set(selectedCategories || []);
-  const columnSets = [];
-
-  cachedArticleLibrary.forEach(art => {
-    const rawCat = String(art.Category || '').trim();
-    const tokens = rawCat
-      ? rawCat.split(/[,，]/).map(s => s.trim()).filter(Boolean)
-      : ['__EMPTY__'];
-    tokens.forEach((tok, idx) => {
-      if (!columnSets[idx]) columnSets[idx] = new Set();
-      columnSets[idx].add(tok);
-    });
-  });
-
-  if (columnSets.length === 0) {
-    const hasFolder = Boolean(document.getElementById('text-topic-folder-select')?.value);
-    const hintText = hasFolder
-      ? '此資料夾內尚無符合格式的 .txt 文本或 @category 標籤。'
-      : '請先於上方選擇雲端硬碟資料夾以讀取文本。';
-    listContainer.innerHTML = `<div class="text-xs text-slate-400 py-2">${hintText}</div>`;
-    updateTextTopicMatchedPreview();
-    return;
-  }
-
-  listContainer.innerHTML = columnSets.map(valSet => {
-    const itemsHtml = Array.from(valSet).map(val => {
-      const labelText = val === '__EMPTY__' ? '（空白）' : val;
-      const isChecked = selectedSet.has(val) ? 'checked' : '';
-      return `
-        <label style="border-color: var(--usumizuiro);" class="flex items-center gap-2 cursor-pointer bg-white px-2.5 py-1.5 rounded-lg border hover:bg-[#f3f9fb] whitespace-nowrap">
-          <input type="checkbox" value="${escapeHtml(val)}" ${isChecked} onchange="handleTextTopicCategoryChange()" class="text-cat-cb rounded accent-[#6894c8] shrink-0">
-          <span class="text-xs font-medium" title="${escapeHtml(labelText)}">${escapeHtml(labelText)}</span>
-        </label>
-      `;
-    }).join('');
-    return `<div class="flex flex-col gap-1.5 shrink-0 min-w-[115px]">${itemsHtml}</div>`;
-  }).join('');
-
-  updateTextTopicMatchedPreview();
-}
-
-function toggleAllTextTopicCategories(checked) {
-  document.querySelectorAll('.text-cat-cb').forEach(cb => cb.checked = checked);
-  updateTextTopicMatchedPreview();
-}
-
-function handleTextTopicCategoryChange() {
-  updateTextTopicMatchedPreview();
-}
-
-function getMatchedArticlesForTextModal() {
-  const selected = Array.from(document.querySelectorAll('.text-cat-cb:checked')).map(cb => cb.value);
-  if (selected.length === 0) return [...cachedArticleLibrary];
-  return cachedArticleLibrary.filter(art => {
-    const rawCat = String(art.Category || '').trim();
-    const tokens = rawCat ? rawCat.split(/[,，]/).map(s => s.trim()).filter(Boolean) : ['__EMPTY__'];
-    const tokenSet = new Set(tokens);
-    return selected.every(req => tokenSet.has(req));
-  });
-}
-
-function updateTextTopicMatchedPreview() {
-  const matched = getMatchedArticlesForTextModal();
-  const countEl = document.getElementById('text-topic-article-match-count');
-  if (countEl) countEl.textContent = matched.length;
-  const previewEl = document.getElementById('text-topic-matched-articles-preview');
-  if (!previewEl) return;
-  if (matched.length === 0) {
-    previewEl.innerHTML = `<span class="text-rose-600 font-medium">沒有同時符合所有勾選標籤的文章。</span>`;
-  } else {
-    previewEl.innerHTML = matched.map(a =>
-      `<div class="truncate">• <strong>${escapeHtml(a.ArticleID)}</strong>：${escapeHtml(a['Article Title'] || '')} <span class="text-slate-400">(${escapeHtml(a.Category || '無分類')})</span></div>`
-    ).join('');
-  }
-}
-
 async function submitNewTextTopic() {
   const topicName = document.getElementById('text-topic-name').value.trim();
   const folderSelect = document.getElementById('text-topic-folder-select');
   const folderId = folderSelect ? folderSelect.value : '';
   const folderName = folderSelect ? (folderSelect.options[folderSelect.selectedIndex]?.textContent || '') : '';
-  const categories = Array.from(document.querySelectorAll('.text-cat-cb:checked')).map(cb => cb.value);
-  const matched = getMatchedArticlesForTextModal();
 
   if (!topicName) {
     alert('請輸入文本主題名稱！');
@@ -470,20 +369,24 @@ async function submitNewTextTopic() {
     alert('請先選擇雲端硬碟資料夾！');
     return;
   }
-  if (matched.length === 0) {
-    alert('目前勾選的標籤沒有符合任何文章，請調整勾選條件！');
-    return;
-  }
 
   setLoading(true);
   try {
+    const res = await callGasGet({ action: 'getArticleLibrary', folderId });
+    const folderArticles = res.articles || [];
+    renderTextSyncErrors(res.errors || []);
+    if (folderArticles.length === 0) {
+      alert('所選資料夾內沒有找到任何可用的 .txt 文本！');
+      return;
+    }
+
     const actionName = editingTextTopicId ? 'updateConfig' : 'saveConfig';
     const configPayload = {
       sourceType: 'text',
       topicName: topicName,
       folderId: folderId,
       folderName: folderName,
-      categories: categories,
+      categories: [],
       articleIds: []
     };
     if (editingTextTopicId) configPayload.topicId = editingTextTopicId;

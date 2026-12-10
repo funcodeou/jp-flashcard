@@ -24,7 +24,7 @@ async function prepareTopicFilter(topicId) {
       document.getElementById('filter-topic-title').textContent = topic.Topic_Name;
 
       const customColSelect = document.getElementById('filter-custom-col');
-      customColSelect.innerHTML = `<option value="">不限欄位</option><option value="__COL_C__">文章篇目</option>`;
+      customColSelect.innerHTML = `<option value="">不限欄位</option><option value="__COL_C__">分類</option>`;
       document.getElementById('filter-custom-values-wrapper').classList.add('hidden');
 
       const warnBox = document.getElementById('format-warning-box');
