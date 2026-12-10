@@ -799,8 +799,9 @@ function renderCurrentFlashcard() {
 }
 
 function computeCriterionCompletedCount() {
-  const queue = Array.isArray(currentStudy.queue) ? currentStudy.queue : [];
-  return queue.filter(c => Boolean(c._attemptedInRound)).length;
+  const total = Array.isArray(currentStudy.queue) ? currentStudy.queue.length : 0;
+  const idx = Math.max(0, Number(currentStudy.currentIndex) || 0);
+  return Math.min(idx, total);
 }
 
 function updateRoundAttemptedDisplay() {
@@ -1260,6 +1261,8 @@ function nextCard() {
     currentStudy.currentIndex += 1;
     renderCurrentFlashcard();
   } else {
+    currentStudy.currentIndex = currentStudy.queue.length;
+    updateRoundAttemptedDisplay();
     alert('🎉 恭喜完成本輪所有卡片練習！');
     switchView('home');
   }
