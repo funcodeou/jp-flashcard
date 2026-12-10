@@ -800,24 +800,7 @@ function renderCurrentFlashcard() {
 
 function computeCriterionCompletedCount() {
   const queue = Array.isArray(currentStudy.queue) ? currentStudy.queue : [];
-  const mode = currentStudy.statusMode || 'default';
-  if (mode === 'default') {
-    return Number(currentStudy.roundAttemptedCount) || 0;
-  }
-  if (mode === 'untouched_first') {
-    return queue.filter(c => !getCardStatusFlags(c._id).isUntouched).length;
-  }
-  if (mode === 'bulb_only_first') {
-    return queue.filter(c => !getCardStatusFlags(c._id).isBulbOnly).length;
-  }
-  if (mode === 'self_practiced_first') {
-    return queue.filter(c => getCardStatusFlags(c._id).isSelfDone).length;
-  }
-  if (mode === 'wrong_first') {
-    const minWrong = Number(currentStudy.wrongThreshold) || 1;
-    return queue.filter(c => getCardStatusFlags(c._id).wrongCount < minWrong).length;
-  }
-  return Number(currentStudy.roundAttemptedCount) || 0;
+  return queue.filter(c => Boolean(c._attemptedInRound)).length;
 }
 
 function updateRoundAttemptedDisplay() {
