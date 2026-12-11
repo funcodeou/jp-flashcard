@@ -133,41 +133,88 @@ function extractUniqueCommaTokens(card, colName) {
   return parts.length > 0 ? parts : ['__EMPTY__'];
 }
 
+function getSelectedFilterTagsByCol() {
+  const byCol = new Map();
+  document.querySelectorAll('.filter-val-cb:checked').forEach(cb => {
+    const colIdx = Number(cb.dataset.colIdx) || 0;
+    if (!byCol.has(colIdx)) byCol.set(colIdx, new Set());
+    byCol.get(colIdx).add(String(cb.value));
+  });
+  return byCol;
+}
+
 function getSelectedFilterTags() {
   return Array.from(document.querySelectorAll('.filter-val-cb:checked')).map(cb => String(cb.value));
 }
 
-function handleFilterCustomColChange() {
-  const colName = document.getElementById('filter-custom-col').value;
+function cardMatchesColConstraints(tokens, selectedByCol, maxColExclusive) {
+  for (const [colIdx, allowedSet] of selectedByCol.entries()) {
+    if (maxColExclusive !== undefined && colIdx >= maxColExclusive) continue;
+    if (!allowedSet || allowedSet.size === 0) continue;
+    const tok = tokens[colIdx];
+    if (tok === undefined || !allowedSet.has(tok)) return false;
+  }
+  return true;
+}
+
+function renderCascadingFilterColumns(colName, desiredSelectedByCol) {
   const wrapper = document.getElementById('filter-custom-values-wrapper');
   const listContainer = document.getElementById('filter-custom-values-list');
 
   if (!colName) {
     listContainer.innerHTML = '';
     wrapper.classList.add('hidden');
-    updateUnitSummaryText();
-    updateFilterMatchCount();
     return;
   }
 
-  // 依逗號位置（第 0 欄、第 1 欄...）分組收集去重標籤，保留資料出現順序
-  const columnSets = [];
-  currentStudy.allValidCards.forEach(card => {
-    const tokens = extractUniqueCommaTokens(card, colName);
-    tokens.forEach((token, posIdx) => {
-      if (!columnSets[posIdx]) {
-        columnSets[posIdx] = new Set();
-      }
-      columnSets[posIdx].add(token);
-    });
-  });
+  const prevScrollLeft = listContainer.scrollLeft || 0;
 
-  listContainer.innerHTML = columnSets.map((valSet, colIdx) => {
-    const itemsHtml = Array.from(valSet).map(val => {
+  // 預先計算每張卡片的逗號分段陣列，並找出最大欄位數
+  const cardTokensList = currentStudy.allValidCards.map(card => ({
+    card,
+    tokens: extractUniqueCommaTokens(card, colName)
+  }));
+  const maxCols = cardTokensList.reduce((m, item) => Math.max(m, item.tokens.length), 0);
+
+  // 由左至右逐欄計算可用選項，並自動清除不再符合左側條件的無效勾選
+  const effectiveSelectedByCol = new Map();
+  const columnData = [];
+
+  for (let colIdx = 0; colIdx < maxCols; colIdx++) {
+    const validSet = new Set();
+    cardTokensList.forEach(({ tokens }) => {
+      if (tokens.length <= colIdx) return;
+      if (!cardMatchesColConstraints(tokens, effectiveSelectedByCol, colIdx)) return;
+      validSet.add(tokens[colIdx]);
+    });
+
+    if (validSet.size === 0) break;
+
+    const desiredSet = desiredSelectedByCol && desiredSelectedByCol.get(colIdx);
+    const keptSet = new Set();
+    if (desiredSet) {
+      desiredSet.forEach(val => {
+        if (validSet.has(val)) keptSet.add(val);
+      });
+    }
+    if (keptSet.size > 0) {
+      effectiveSelectedByCol.set(colIdx, keptSet);
+    }
+
+    columnData.push({
+      colIdx,
+      values: Array.from(validSet),
+      checkedSet: keptSet
+    });
+  }
+
+  listContainer.innerHTML = columnData.map(({ colIdx, values, checkedSet }) => {
+    const itemsHtml = values.map(val => {
       const labelText = val === '__EMPTY__' ? '（空白）' : val;
+      const isChecked = checkedSet.has(val) ? 'checked' : '';
       return `
         <label style="border-color: var(--usumizuiro);" class="flex items-center gap-2 cursor-pointer bg-white px-2.5 py-1.5 rounded-lg border hover:bg-[#f3f9fb] whitespace-nowrap">
-          <input type="checkbox" value="${escapeHtml(val)}" data-col-idx="${colIdx}" onchange="handleFilterValueCheckboxChange()" class="filter-val-cb rounded accent-[#6894c8] shrink-0">
+          <input type="checkbox" value="${escapeHtml(val)}" data-col-idx="${colIdx}" ${isChecked} onchange="handleFilterValueCheckboxChange()" class="filter-val-cb rounded accent-[#6894c8] shrink-0">
           <span class="text-xs font-medium" title="${escapeHtml(labelText)}">${escapeHtml(labelText)}</span>
         </label>
       `;
@@ -176,11 +223,20 @@ function handleFilterCustomColChange() {
   }).join('');
 
   wrapper.classList.remove('hidden');
+  listContainer.scrollLeft = prevScrollLeft;
+}
+
+function handleFilterCustomColChange() {
+  const colName = document.getElementById('filter-custom-col').value;
+  renderCascadingFilterColumns(colName, new Map());
   updateUnitSummaryText();
   updateFilterMatchCount();
 }
 
 function handleFilterValueCheckboxChange() {
+  const colName = document.getElementById('filter-custom-col').value;
+  const currentSelected = getSelectedFilterTagsByCol();
+  renderCascadingFilterColumns(colName, currentSelected);
   updateUnitSummaryText();
   updateFilterMatchCount();
 }
@@ -204,22 +260,29 @@ function updateUnitSummaryText() {
 }
 
 function toggleAllFilterValues(checked) {
-  document.querySelectorAll('.filter-val-cb').forEach(cb => cb.checked = checked);
+  const colName = document.getElementById('filter-custom-col').value;
+  if (!checked) {
+    renderCascadingFilterColumns(colName, new Map());
+  } else {
+    document.querySelectorAll('.filter-val-cb').forEach(cb => cb.checked = true);
+    const currentSelected = getSelectedFilterTagsByCol();
+    renderCascadingFilterColumns(colName, currentSelected);
+  }
   updateUnitSummaryText();
   updateFilterMatchCount();
 }
 
-// 第一層篩選：僅依「考題單元／標籤交集」過濾卡片
+// 第一層篩選：依「考題單元／由左至右階層標籤」過濾卡片（同欄聯集、跨欄交集）
 function getUnitFilteredCardList() {
   const customCol = document.getElementById('filter-custom-col').value;
   let list = [...currentStudy.allValidCards];
 
   if (customCol) {
-    const selectedVals = getSelectedFilterTags();
-    if (selectedVals.length > 0) {
+    const selectedByCol = getSelectedFilterTagsByCol();
+    if (selectedByCol.size > 0) {
       list = list.filter(card => {
-        const tokenSet = new Set(extractUniqueCommaTokens(card, customCol));
-        return selectedVals.every(reqTag => tokenSet.has(reqTag));
+        const tokens = extractUniqueCommaTokens(card, customCol);
+        return cardMatchesColConstraints(tokens, selectedByCol);
       });
     }
   }
