@@ -947,6 +947,22 @@ function addBulbMileageOnce(delta) {
     .catch(err => console.error('背景同步里程失敗:', err));
 }
 
+function focusWithoutPageJump(el) {
+  if (!el || typeof el.focus !== 'function') return;
+  const winX = window.scrollX || 0;
+  const winY = window.scrollY || 0;
+  try {
+    el.focus({ preventScroll: true });
+  } catch (e) {
+    el.focus();
+  }
+  requestAnimationFrame(() => {
+    if ((window.scrollX || 0) !== winX || (window.scrollY || 0) !== winY) {
+      window.scrollTo(winX, winY);
+    }
+  });
+}
+
 function revealAndFillFrontAnswer(event) {
   if (event) event.stopPropagation();
   const card = currentStudy.queue[currentStudy.currentIndex];
@@ -971,6 +987,17 @@ function revealAndFillFrontAnswer(event) {
   updateCardStatsDisplay(appState.progress[card._id], false);
   updateRoundAttemptedDisplay();
 
+  const lockTextFrontBottom = () => {
+    if (card._sourceType === 'text') {
+      const frontWrap = document.getElementById('front-prompt-scroll-wrapper');
+      if (frontWrap && frontWrap.style.maxHeight) {
+        frontWrap.style.scrollBehavior = 'auto';
+        frontWrap.scrollTop = frontWrap.scrollHeight;
+        frontWrap.style.scrollBehavior = 'smooth';
+      }
+    }
+  };
+
   if (mode === 'assist') {
     const currentStage = Number(card._bulbStage) || 0;
     if (currentStage === 0) {
@@ -980,7 +1007,8 @@ function revealAndFillFrontAnswer(event) {
         inputEl.placeholder = card._answer;
         inputEl.style.backgroundColor = '#f1f5f9';
         if (inputEl.tagName === 'TEXTAREA') autoResizeClozeTextarea(inputEl);
-        inputEl.focus();
+        lockTextFrontBottom();
+        focusWithoutPageJump(inputEl);
       }
       if (!card._hasAwardedBulbStage1) {
         card._hasAwardedBulbStage1 = true;
@@ -992,7 +1020,8 @@ function revealAndFillFrontAnswer(event) {
       if (inputEl) {
         inputEl.value = card._answer;
         if (inputEl.tagName === 'TEXTAREA') autoResizeClozeTextarea(inputEl);
-        inputEl.focus();
+        lockTextFrontBottom();
+        focusWithoutPageJump(inputEl);
       }
       if (!card._hasAwardedBulbStage2) {
         card._hasAwardedBulbStage2 = true;
@@ -1007,7 +1036,8 @@ function revealAndFillFrontAnswer(event) {
   if (inputEl) {
     inputEl.value = card._answer;
     if (inputEl.tagName === 'TEXTAREA') autoResizeClozeTextarea(inputEl);
-    inputEl.focus();
+    lockTextFrontBottom();
+    focusWithoutPageJump(inputEl);
   }
   if (!card._hasAwardedBulbStage2) {
     card._hasAwardedBulbStage2 = true;
