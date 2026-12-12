@@ -847,7 +847,7 @@ function renderCurrentFlashcard() {
         ondblclick="event.stopPropagation()"
         oninput="autoResizeClozeTextarea(this)"
         onkeydown="if(event.key==='Enter' && (event.ctrlKey || event.metaKey)){ event.preventDefault(); event.stopPropagation(); submitClozeAnswer(event); }"
-        class="w-full border-b-4 px-3 py-2 text-center focus:outline-none rounded-t-lg font-bold resize-none leading-relaxed"
+        class="w-full border-b-[1.5px] px-3 py-2 text-center focus:outline-none rounded-t-lg font-semibold resize-none leading-relaxed"
         placeholder="${escapeHtml(placeholderText)}"></textarea>
       ${suffixHtml ? `<span class="whitespace-pre-line w-full text-center">${suffixHtml}</span>` : ''}
     `;
@@ -860,7 +860,7 @@ function renderCurrentFlashcard() {
         onclick="event.stopPropagation()"
         ondblclick="event.stopPropagation()"
         onkeydown="if(event.key==='Enter'){ event.stopPropagation(); submitClozeAnswer(event); }"
-        class="border-b-4 px-2 py-1 text-center focus:outline-none rounded-t-lg font-bold"
+        class="border-b-[1.5px] px-2.5 py-1 text-center focus:outline-none rounded-t-lg font-semibold"
         placeholder="${escapeHtml(placeholderText)}">
       <span class="whitespace-pre-line">${suffixHtml}</span>
     `;
@@ -1008,7 +1008,6 @@ function revealAndFillFrontAnswer(event) {
         inputEl.style.backgroundColor = '#f1f5f9';
         if (inputEl.tagName === 'TEXTAREA') autoResizeClozeTextarea(inputEl);
         lockTextFrontBottom();
-        focusWithoutPageJump(inputEl);
       }
       if (!card._hasAwardedBulbStage1) {
         card._hasAwardedBulbStage1 = true;
@@ -1021,7 +1020,6 @@ function revealAndFillFrontAnswer(event) {
         inputEl.value = card._answer;
         if (inputEl.tagName === 'TEXTAREA') autoResizeClozeTextarea(inputEl);
         lockTextFrontBottom();
-        focusWithoutPageJump(inputEl);
       }
       if (!card._hasAwardedBulbStage2) {
         card._hasAwardedBulbStage2 = true;
@@ -1293,7 +1291,7 @@ async function evaluateAnswer(userInput, isSkipped) {
   const backPrefixHtml = escapeHtml(card._prefix).replace(/\n/g, '<br>');
   const backAnsHtml = escapeHtml(card._answer).replace(/\n/g, '<br>');
   const backSuffixHtml = escapeHtml(card._suffix).replace(/\n/g, '<br>');
-  const fullJpHtml = `${backPrefixHtml}<span style="color: var(--back-accent);" class="underline decoration-2 mx-0.5">${backAnsHtml}</span>${backSuffixHtml}`;
+  const fullJpHtml = `${backPrefixHtml}<span style="color: var(--back-accent);" class="font-bold mx-0.5">${backAnsHtml}</span>${backSuffixHtml}`;
 
   setupKnowledgePointsUI('back', card);
   const ansArea = document.getElementById('card-answers-area');
@@ -1307,8 +1305,9 @@ async function evaluateAnswer(userInput, isSkipped) {
   if (card._sourceType === 'text') {
     const backZhHtml = escapeHtml(card._zh || '').replace(/\n/g, '<br>');
     document.getElementById('back-full-sentence').innerHTML = `
-      <div style="color: var(--back-ink);">${fullJpHtml}</div>
-      <div class="mt-3 pt-3 border-t text-base font-medium leading-relaxed" style="border-color: var(--back-pale); color: var(--back-ink);">
+      <div style="color: var(--back-ink);" class="font-semibold">${fullJpHtml}</div>
+      <div class="w-24 mx-auto my-3.5 border-t" style="border-color: var(--back-pale);"></div>
+      <div class="text-sm sm:text-base font-normal leading-relaxed opacity-85" style="color: var(--back-ink);">
         ${backZhHtml}
       </div>
     `;
