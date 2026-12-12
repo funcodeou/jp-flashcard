@@ -778,18 +778,23 @@ function renderCurrentFlashcard() {
   const inputBgColor = showAssistGhost ? '#f1f5f9' : 'var(--front-light)';
 
   const frontScrollWrap = document.getElementById('front-prompt-scroll-wrapper');
+  const frontActiveStage = document.getElementById('front-active-stage');
   const pastFrontListEl = document.getElementById('text-study-past-front-list');
   const textPromptBox = document.getElementById('text-study-prompt-box');
   if (isTextCard) {
-    if (frontScrollWrap) {
-      frontScrollWrap.className = 'no-scrollbar-scroll max-h-[275px] overflow-y-auto px-1 py-1 space-y-4 my-auto';
-    }
     const prevAnsweredSameArticle = currentStudy.queue
       .slice(0, currentStudy.currentIndex)
       .filter(prevCard => prevCard._sourceType === 'text' && prevCard._articleId === card._articleId);
 
-    if (pastFrontListEl) {
-      if (prevAnsweredSameArticle.length > 0) {
+    if (prevAnsweredSameArticle.length > 0) {
+      if (frontScrollWrap) {
+        frontScrollWrap.className = 'no-scrollbar-scroll flex-1 overflow-y-auto px-1';
+        frontScrollWrap.style.maxHeight = '320px';
+      }
+      if (frontActiveStage) {
+        frontActiveStage.style.minHeight = '320px';
+      }
+      if (pastFrontListEl) {
         pastFrontListEl.classList.remove('hidden');
         pastFrontListEl.innerHTML = prevAnsweredSameArticle.map(p => `
           <div class="past-sentence-muted pb-3.5 border-b border-dashed text-center space-y-1 select-text" style="border-color: var(--front-pale); color: var(--front-ink);">
@@ -797,7 +802,16 @@ function renderCurrentFlashcard() {
             ${p._zh ? `<div class="text-xs whitespace-pre-line">${escapeHtml(p._zh)}</div>` : ''}
           </div>
         `).join('');
-      } else {
+      }
+    } else {
+      if (frontScrollWrap) {
+        frontScrollWrap.className = 'no-scrollbar-scroll flex-1 flex flex-col justify-center';
+        frontScrollWrap.style.maxHeight = '';
+      }
+      if (frontActiveStage) {
+        frontActiveStage.style.minHeight = '';
+      }
+      if (pastFrontListEl) {
         pastFrontListEl.classList.add('hidden');
         pastFrontListEl.innerHTML = '';
       }
@@ -806,7 +820,11 @@ function renderCurrentFlashcard() {
     document.getElementById('text-study-zh-prompt').textContent = card._zh || '';
   } else {
     if (frontScrollWrap) {
-      frontScrollWrap.className = 'no-scrollbar-scroll space-y-4 my-auto';
+      frontScrollWrap.className = 'no-scrollbar-scroll flex-1 flex flex-col justify-center';
+      frontScrollWrap.style.maxHeight = '';
+    }
+    if (frontActiveStage) {
+      frontActiveStage.style.minHeight = '';
     }
     if (pastFrontListEl) {
       pastFrontListEl.classList.add('hidden');
@@ -876,7 +894,11 @@ function renderCurrentFlashcard() {
       inputEl.focus({ preventScroll: true });
     }
     const frontWrap = document.getElementById('front-prompt-scroll-wrapper');
-    if (frontWrap && isTextCard) {
+    const activeStage = document.getElementById('front-active-stage');
+    if (frontWrap && isTextCard && frontWrap.style.maxHeight) {
+      const stageH = Math.max(240, activeStage ? activeStage.offsetHeight : 240);
+      frontWrap.style.maxHeight = stageH + 'px';
+      if (activeStage) activeStage.style.minHeight = stageH + 'px';
       frontWrap.style.scrollBehavior = 'auto';
       frontWrap.scrollTop = frontWrap.scrollHeight;
       frontWrap.style.scrollBehavior = 'smooth';
@@ -1249,6 +1271,7 @@ async function evaluateAnswer(userInput, isSkipped) {
   ansArea.classList.add('hidden');
 
   const backScrollWrap = document.getElementById('back-context-scroll-wrapper');
+  const backActiveStage = document.getElementById('back-active-stage');
   const pastBackListEl = document.getElementById('text-study-past-back-list');
 
   if (card._sourceType === 'text') {
@@ -1267,11 +1290,15 @@ async function evaluateAnswer(userInput, isSkipped) {
       .slice(0, currentStudy.currentIndex)
       .filter(prevCard => prevCard._sourceType === 'text' && prevCard._articleId === card._articleId);
 
-    if (backScrollWrap) {
-      backScrollWrap.className = 'no-scrollbar-scroll max-h-[285px] overflow-y-auto px-1 py-1 my-auto space-y-4';
-    }
-    if (pastBackListEl) {
-      if (prevAnsweredSameArticle.length > 0) {
+    if (prevAnsweredSameArticle.length > 0) {
+      if (backScrollWrap) {
+        backScrollWrap.className = 'no-scrollbar-scroll flex-1 overflow-y-auto px-1';
+        backScrollWrap.style.maxHeight = '320px';
+      }
+      if (backActiveStage) {
+        backActiveStage.style.minHeight = '320px';
+      }
+      if (pastBackListEl) {
         pastBackListEl.classList.remove('hidden');
         pastBackListEl.innerHTML = prevAnsweredSameArticle.map(p => `
           <div class="past-sentence-muted pb-3.5 border-b border-dashed text-center space-y-1 select-text" style="border-color: var(--back-pale); color: var(--back-ink);">
@@ -1279,21 +1306,37 @@ async function evaluateAnswer(userInput, isSkipped) {
             ${p._zh ? `<div class="text-xs whitespace-pre-line">${escapeHtml(p._zh)}</div>` : ''}
           </div>
         `).join('');
-      } else {
+      }
+      setTimeout(() => {
+        if (backScrollWrap) {
+          const bStageH = Math.max(240, backActiveStage ? backActiveStage.offsetHeight : 240);
+          backScrollWrap.style.maxHeight = bStageH + 'px';
+          if (backActiveStage) backActiveStage.style.minHeight = bStageH + 'px';
+          backScrollWrap.style.scrollBehavior = 'auto';
+          backScrollWrap.scrollTop = backScrollWrap.scrollHeight;
+          backScrollWrap.style.scrollBehavior = 'smooth';
+        }
+      }, 30);
+    } else {
+      if (backScrollWrap) {
+        backScrollWrap.className = 'no-scrollbar-scroll flex-1 flex flex-col justify-center';
+        backScrollWrap.style.maxHeight = '';
+      }
+      if (backActiveStage) {
+        backActiveStage.style.minHeight = '';
+      }
+      if (pastBackListEl) {
         pastBackListEl.classList.add('hidden');
         pastBackListEl.innerHTML = '';
       }
     }
-    setTimeout(() => {
-      if (backScrollWrap) {
-        backScrollWrap.style.scrollBehavior = 'auto';
-        backScrollWrap.scrollTop = backScrollWrap.scrollHeight;
-        backScrollWrap.style.scrollBehavior = 'smooth';
-      }
-    }, 30);
   } else {
     if (backScrollWrap) {
-      backScrollWrap.className = 'no-scrollbar-scroll my-auto space-y-4';
+      backScrollWrap.className = 'no-scrollbar-scroll flex-1 flex flex-col justify-center';
+      backScrollWrap.style.maxHeight = '';
+    }
+    if (backActiveStage) {
+      backActiveStage.style.minHeight = '';
     }
     if (pastBackListEl) {
       pastBackListEl.classList.add('hidden');
