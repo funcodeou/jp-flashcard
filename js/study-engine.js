@@ -799,7 +799,7 @@ function renderCurrentFlashcard() {
         pastFrontListEl.innerHTML = prevAnsweredSameArticle.map(p => `
           <div class="past-sentence-muted pb-3.5 border-b border-dashed text-center space-y-1 select-text" style="border-color: var(--front-pale); color: var(--front-ink);">
             <div class="japanese-text text-sm sm:text-base font-medium leading-relaxed whitespace-pre-line">${escapeHtml(p._jpFull || '')}</div>
-            ${p._zh ? `<div class="text-xs whitespace-pre-line">${escapeHtml(p._zh)}</div>` : ''}
+            ${p._zh ? `<div class="text-sm sm:text-base font-normal leading-relaxed whitespace-pre-line">${escapeHtml(p._zh)}</div>` : ''}
           </div>
         `).join('');
       }
@@ -842,13 +842,12 @@ function renderCurrentFlashcard() {
     qArea.innerHTML = `
       ${prefixHtml ? `<span class="whitespace-pre-line w-full text-center">${prefixHtml}</span>` : ''}
       <textarea id="cloze-input" rows="${lineCount}" autocomplete="off"
-        style="width: 100%; border-color: var(--front-accent); background-color: ${inputBgColor}; color: var(--ink-deep); overflow-y: hidden;"
+        style="width: 100%; background-color: ${inputBgColor}; color: var(--ink-deep); overflow-y: hidden;"
         onclick="event.stopPropagation()"
         ondblclick="event.stopPropagation()"
         oninput="autoResizeClozeTextarea(this)"
         onkeydown="if(event.key==='Enter' && (event.ctrlKey || event.metaKey)){ event.preventDefault(); event.stopPropagation(); submitClozeAnswer(event); }"
-        class="w-full border-b-[1.5px] px-3 py-2 text-center focus:outline-none rounded-t-lg font-semibold resize-none leading-relaxed"
-        placeholder="${escapeHtml(placeholderText)}"></textarea>
+        class="w-full px-3.5 py-2.5 text-center focus:outline-none rounded-xl japanese-text text-xl font-semibold resize-none leading-relaxed tracking-wide"></textarea>
       ${suffixHtml ? `<span class="whitespace-pre-line w-full text-center">${suffixHtml}</span>` : ''}
     `;
   } else {
@@ -856,12 +855,11 @@ function renderCurrentFlashcard() {
     qArea.innerHTML = `
       <span class="whitespace-pre-line">${prefixHtml}</span>
       <input type="text" id="cloze-input" autocomplete="off"
-        style="width: ${inputWidth}em; max-width: 100%; border-color: var(--front-accent); background-color: ${inputBgColor}; color: var(--ink-deep);"
+        style="width: ${inputWidth}em; max-width: 100%; background-color: ${inputBgColor}; color: var(--ink-deep);"
         onclick="event.stopPropagation()"
         ondblclick="event.stopPropagation()"
         onkeydown="if(event.key==='Enter'){ event.stopPropagation(); submitClozeAnswer(event); }"
-        class="border-b-[1.5px] px-2.5 py-1 text-center focus:outline-none rounded-t-lg font-semibold"
-        placeholder="${escapeHtml(placeholderText)}">
+        class="px-3 py-1.5 text-center focus:outline-none rounded-xl japanese-text text-xl font-semibold leading-relaxed tracking-wide">
       <span class="whitespace-pre-line">${suffixHtml}</span>
     `;
   }
@@ -1304,11 +1302,11 @@ async function evaluateAnswer(userInput, isSkipped) {
   if (card._sourceType === 'text') {
     const backZhHtml = escapeHtml(card._zh || '').replace(/\n/g, '<br>');
     document.getElementById('back-full-sentence').innerHTML = `
-      <div style="color: var(--back-ink);" class="font-semibold">${fullJpHtml}</div>
-      <div class="w-24 mx-auto my-3.5 border-t" style="border-color: var(--back-pale);"></div>
-      <div class="text-sm sm:text-base font-normal leading-relaxed opacity-85" style="color: var(--back-ink);">
+      <div class="text-xl font-semibold leading-relaxed tracking-wide" style="color: var(--back-ink);">
         ${backZhHtml}
       </div>
+      <div class="w-24 mx-auto my-3.5 border-t" style="border-color: var(--back-pale);"></div>
+      <div style="color: var(--back-ink);" class="japanese-text text-xl font-semibold leading-relaxed tracking-wide">${fullJpHtml}</div>
     `;
 
     if (ansBtn) ansBtn.classList.add('hidden');
