@@ -1035,7 +1035,6 @@ function revealAndFillFrontAnswer(event) {
     inputEl.value = card._answer;
     if (inputEl.tagName === 'TEXTAREA') autoResizeClozeTextarea(inputEl);
     lockTextFrontBottom();
-    focusWithoutPageJump(inputEl);
   }
   if (!card._hasAwardedBulbStage2) {
     card._hasAwardedBulbStage2 = true;
