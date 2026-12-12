@@ -777,11 +777,41 @@ function renderCurrentFlashcard() {
   const placeholderText = showAssistGhost ? card._answer : '請輸入...';
   const inputBgColor = showAssistGhost ? '#f1f5f9' : 'var(--front-light)';
 
+  const frontScrollWrap = document.getElementById('front-prompt-scroll-wrapper');
+  const pastFrontListEl = document.getElementById('text-study-past-front-list');
   const textPromptBox = document.getElementById('text-study-prompt-box');
   if (isTextCard) {
+    if (frontScrollWrap) {
+      frontScrollWrap.className = 'no-scrollbar-scroll max-h-[275px] overflow-y-auto px-1 py-1 space-y-4 my-auto';
+    }
+    const prevAnsweredSameArticle = currentStudy.queue
+      .slice(0, currentStudy.currentIndex)
+      .filter(prevCard => prevCard._sourceType === 'text' && prevCard._articleId === card._articleId);
+
+    if (pastFrontListEl) {
+      if (prevAnsweredSameArticle.length > 0) {
+        pastFrontListEl.classList.remove('hidden');
+        pastFrontListEl.innerHTML = prevAnsweredSameArticle.map(p => `
+          <div class="past-sentence-muted pb-3.5 border-b border-dashed text-center space-y-1 select-text" style="border-color: var(--front-pale); color: var(--front-ink);">
+            <div class="japanese-text text-sm sm:text-base font-medium leading-relaxed whitespace-pre-line">${escapeHtml(p._jpFull || '')}</div>
+            ${p._zh ? `<div class="text-xs whitespace-pre-line">${escapeHtml(p._zh)}</div>` : ''}
+          </div>
+        `).join('');
+      } else {
+        pastFrontListEl.classList.add('hidden');
+        pastFrontListEl.innerHTML = '';
+      }
+    }
     textPromptBox.classList.remove('hidden');
     document.getElementById('text-study-zh-prompt').textContent = card._zh || '';
   } else {
+    if (frontScrollWrap) {
+      frontScrollWrap.className = 'no-scrollbar-scroll space-y-4 my-auto';
+    }
+    if (pastFrontListEl) {
+      pastFrontListEl.classList.add('hidden');
+      pastFrontListEl.innerHTML = '';
+    }
     textPromptBox.classList.add('hidden');
   }
 
@@ -824,33 +854,8 @@ function renderCurrentFlashcard() {
   hintsArea.classList.add('hidden');
 
   if (isTextCard) {
-    const prevAnsweredSameArticle = currentStudy.queue
-      .slice(0, currentStudy.currentIndex)
-      .filter(prevCard => prevCard._sourceType === 'text' && prevCard._articleId === card._articleId);
-    const titleHeaderHtml = buildTextArticleTitleHeaderHtml(card, 'front');
-
-    if (hintBtn) hintBtn.classList.remove('hidden');
-    if (prevAnsweredSameArticle.length === 0) {
-      hintsArea.innerHTML = `
-        ${titleHeaderHtml}
-        <div class="text-xs opacity-70" style="color: var(--front-ink);">本篇尚無已作答的上下文句子。</div>
-      `;
-    } else {
-      hintsArea.innerHTML = `
-        ${titleHeaderHtml}
-        <div class="text-xs font-bold mb-1.5" style="color: var(--front-accent);">📖 已作答日文句子：</div>
-        <div class="space-y-1.5 japanese-text leading-relaxed" style="color: var(--front-ink);">
-          ${prevAnsweredSameArticle.map(p => {
-            const rowNo = String(p._sentenceNum || String(p._sentenceLabel || '').replace(/^[jc]/i, ''));
-            return `
-              <div class="whitespace-pre-line border-b pb-1 last:border-b-0 last:pb-0" style="border-color: var(--front-pale);">
-                <span class="text-xs font-bold mr-1.5" style="color: var(--front-accent);">${escapeHtml(rowNo)}</span>${escapeHtml(p._jpFull || '')}
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
-    }
+    if (hintBtn) hintBtn.classList.add('hidden');
+    hintsArea.innerHTML = '';
   } else {
     const hintCols = Array.isArray(topic.Hint_Cols_JSON) ? topic.Hint_Cols_JSON : [];
     if (hintCols.length > 0) {
@@ -868,7 +873,13 @@ function renderCurrentFlashcard() {
     const inputEl = document.getElementById('cloze-input');
     if (inputEl) {
       if (inputEl.tagName === 'TEXTAREA') autoResizeClozeTextarea(inputEl);
-      inputEl.focus();
+      inputEl.focus({ preventScroll: true });
+    }
+    const frontWrap = document.getElementById('front-prompt-scroll-wrapper');
+    if (frontWrap && isTextCard) {
+      frontWrap.style.scrollBehavior = 'auto';
+      frontWrap.scrollTop = frontWrap.scrollHeight;
+      frontWrap.style.scrollBehavior = 'smooth';
     }
   }, 50);
 
@@ -1237,6 +1248,9 @@ async function evaluateAnswer(userInput, isSkipped) {
   const ansBtn = document.getElementById('btn-toggle-answers');
   ansArea.classList.add('hidden');
 
+  const backScrollWrap = document.getElementById('back-context-scroll-wrapper');
+  const pastBackListEl = document.getElementById('text-study-past-back-list');
+
   if (card._sourceType === 'text') {
     const backZhHtml = escapeHtml(card._zh || '').replace(/\n/g, '<br>');
     document.getElementById('back-full-sentence').innerHTML = `
@@ -1246,27 +1260,45 @@ async function evaluateAnswer(userInput, isSkipped) {
       </div>
     `;
 
-    const answeredIncludingCurrent = currentStudy.queue
-      .slice(0, currentStudy.currentIndex + 1)
-      .filter(prevCard => prevCard._sourceType === 'text' && prevCard._articleId === card._articleId);
-    const backTitleHeaderHtml = buildTextArticleTitleHeaderHtml(card, 'back');
+    if (ansBtn) ansBtn.classList.add('hidden');
+    ansArea.innerHTML = '';
 
-    if (ansBtn) ansBtn.classList.remove('hidden');
-    ansArea.innerHTML = `
-      ${backTitleHeaderHtml}
-      <div class="text-xs font-bold mb-1.5" style="color: var(--back-accent);">📖 已作答日文句子：</div>
-      <div class="space-y-1.5 japanese-text leading-relaxed" style="color: var(--back-ink);">
-        ${answeredIncludingCurrent.map(p => {
-          const rowNo = String(p._sentenceNum || String(p._sentenceLabel || '').replace(/^[jc]/i, ''));
-          return `
-            <div class="whitespace-pre-line border-b pb-1 last:border-b-0 last:pb-0" style="border-color: var(--back-pale);">
-              <span class="text-xs font-bold mr-1.5" style="color: var(--back-accent);">${escapeHtml(rowNo)}</span>${escapeHtml(p._jpFull || '')}
-            </div>
-          `;
-        }).join('')}
-      </div>
-    `;
+    const prevAnsweredSameArticle = currentStudy.queue
+      .slice(0, currentStudy.currentIndex)
+      .filter(prevCard => prevCard._sourceType === 'text' && prevCard._articleId === card._articleId);
+
+    if (backScrollWrap) {
+      backScrollWrap.className = 'no-scrollbar-scroll max-h-[285px] overflow-y-auto px-1 py-1 my-auto space-y-4';
+    }
+    if (pastBackListEl) {
+      if (prevAnsweredSameArticle.length > 0) {
+        pastBackListEl.classList.remove('hidden');
+        pastBackListEl.innerHTML = prevAnsweredSameArticle.map(p => `
+          <div class="past-sentence-muted pb-3.5 border-b border-dashed text-center space-y-1 select-text" style="border-color: var(--back-pale); color: var(--back-ink);">
+            <div class="japanese-text text-sm sm:text-base font-medium leading-relaxed whitespace-pre-line">${escapeHtml(p._jpFull || '')}</div>
+            ${p._zh ? `<div class="text-xs whitespace-pre-line">${escapeHtml(p._zh)}</div>` : ''}
+          </div>
+        `).join('');
+      } else {
+        pastBackListEl.classList.add('hidden');
+        pastBackListEl.innerHTML = '';
+      }
+    }
+    setTimeout(() => {
+      if (backScrollWrap) {
+        backScrollWrap.style.scrollBehavior = 'auto';
+        backScrollWrap.scrollTop = backScrollWrap.scrollHeight;
+        backScrollWrap.style.scrollBehavior = 'smooth';
+      }
+    }, 30);
   } else {
+    if (backScrollWrap) {
+      backScrollWrap.className = 'no-scrollbar-scroll my-auto space-y-4';
+    }
+    if (pastBackListEl) {
+      pastBackListEl.classList.add('hidden');
+      pastBackListEl.innerHTML = '';
+    }
     document.getElementById('back-full-sentence').innerHTML = `<div style="color: var(--back-ink);">${fullJpHtml}</div>`;
     const ansCols = Array.isArray(topic.Answer_Cols_JSON) ? topic.Answer_Cols_JSON : [];
     if (ansCols.length > 0) {

@@ -87,6 +87,21 @@
     .ribbon-tag {
       clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
     }
+    .no-scrollbar-scroll {
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .no-scrollbar-scroll::-webkit-scrollbar {
+      display: none;
+    }
+    .past-sentence-muted {
+      opacity: 0.42;
+      transition: opacity 0.2s ease;
+    }
+    .past-sentence-muted:hover {
+      opacity: 0.72;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -469,8 +484,11 @@
             <div id="card-hints-area" style="background-color: var(--front-light); border-color: var(--front-pale);" class="hidden rounded-xl p-4 space-y-1.5 text-sm border select-text transition-colors"></div>
           </div>
 
-          <!-- 中央題目區 -->
-          <div class="space-y-4 my-auto">
+          <!-- 中央題目區（文本模式下支援無外框、無捲軸桿上下滑動回顧前文，預設捲動對齊當前出題句） -->
+          <div id="front-prompt-scroll-wrapper" class="no-scrollbar-scroll space-y-4 my-auto">
+            <!-- 課文模式專屬：前面已作答句子流（較淺色呈現） -->
+            <div id="text-study-past-front-list" class="hidden space-y-4"></div>
+
             <!-- 課文模式專屬：中文翻譯題目區 -->
             <div id="text-study-prompt-box" class="hidden text-center px-2">
               <div id="text-study-zh-prompt" class="text-base md:text-lg font-bold leading-relaxed whitespace-pre-line select-text" style="color: var(--front-ink);"></div>
@@ -560,9 +578,12 @@
             <div id="card-answers-area" style="background-color: var(--back-light); border-color: var(--back-pale);" class="hidden rounded-xl p-4 space-y-2 text-sm border transition-colors"></div>
           </div>
 
-          <!-- 中央完整日文句子框 -->
-          <div style="background-color: var(--back-light); border-color: var(--back-pale);" class="border rounded-2xl p-5 text-center transition-colors my-auto">
-            <div id="back-full-sentence" class="japanese-text text-xl font-bold leading-relaxed"></div>
+          <!-- 中央完整日文句子框（文本模式下支援無外框、無捲軸桿上下滑動回顧淺色前文＋高亮本句解答） -->
+          <div id="back-context-scroll-wrapper" class="no-scrollbar-scroll my-auto space-y-4">
+            <div id="text-study-past-back-list" class="hidden space-y-4"></div>
+            <div style="background-color: var(--back-light); border-color: var(--back-pale);" class="border rounded-2xl p-5 text-center transition-colors">
+              <div id="back-full-sentence" class="japanese-text text-xl font-bold leading-relaxed"></div>
+            </div>
           </div>
 
           <!-- 底部區：可折疊詳細反饋 + 左下「✓ 答案揭曉」與右下「✓／✕ 狀態圓鈕」 -->
@@ -1177,10 +1198,10 @@
     </div>
   </div>
 
-  <script src="data/palettes.js?v=57"></script>
-  <script src="data/japan-travel.js?v=57"></script>
-  <script src="js/study-engine.js?v=57"></script>
-  <script src="js/travel-guide.js?v=57"></script>
-  <script src="js/app.js?v=57"></script>
+  <script src="data/palettes.js?v=58"></script>
+  <script src="data/japan-travel.js?v=58"></script>
+  <script src="js/study-engine.js?v=58"></script>
+  <script src="js/travel-guide.js?v=58"></script>
+  <script src="js/app.js?v=58"></script>
 </body>
 </html>
