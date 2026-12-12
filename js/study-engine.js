@@ -780,11 +780,30 @@ function renderCurrentFlashcard() {
   const frontScrollWrap = document.getElementById('front-prompt-scroll-wrapper');
   const frontActiveStage = document.getElementById('front-active-stage');
   const pastFrontListEl = document.getElementById('text-study-past-front-list');
+  const textTitleBox = document.getElementById('text-study-title-box');
   const textPromptBox = document.getElementById('text-study-prompt-box');
   if (isTextCard) {
     const prevAnsweredSameArticle = currentStudy.queue
       .slice(0, currentStudy.currentIndex)
       .filter(prevCard => prevCard._sourceType === 'text' && prevCard._articleId === card._articleId);
+
+    if (textTitleBox) {
+      const titleJa = String(card._titleJa || card._articleTitle || '').trim();
+      const titleZh = String(card._titleZh || '').trim();
+      if (prevAnsweredSameArticle.length === 0 && (titleJa || titleZh)) {
+        textTitleBox.classList.remove('hidden');
+        textTitleBox.innerHTML = `
+          <div class="space-y-0.5">
+            ${titleJa ? `<div class="japanese-text text-sm sm:text-base font-bold tracking-wide" style="color: var(--front-accent);">${escapeHtml(titleJa)}</div>` : ''}
+            ${titleZh && titleZh !== titleJa ? `<div class="text-sm sm:text-base font-medium opacity-85" style="color: var(--front-ink);">${escapeHtml(titleZh)}</div>` : ''}
+          </div>
+          <div class="w-24 mx-auto mt-3 border-t" style="border-color: var(--front-pale);"></div>
+        `;
+      } else {
+        textTitleBox.classList.add('hidden');
+        textTitleBox.innerHTML = '';
+      }
+    }
 
     if (prevAnsweredSameArticle.length > 0) {
       if (frontScrollWrap) {
@@ -829,6 +848,10 @@ function renderCurrentFlashcard() {
     if (pastFrontListEl) {
       pastFrontListEl.classList.add('hidden');
       pastFrontListEl.innerHTML = '';
+    }
+    if (textTitleBox) {
+      textTitleBox.classList.add('hidden');
+      textTitleBox.innerHTML = '';
     }
     textPromptBox.classList.add('hidden');
   }

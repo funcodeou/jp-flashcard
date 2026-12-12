@@ -492,6 +492,9 @@
 
             <!-- 當前出題句主畫面（滿版置中，尺寸完全不被壓縮） -->
             <div id="front-active-stage" class="w-full flex flex-col justify-center space-y-4 my-auto shrink-0">
+              <!-- 課文模式專屬：第一張出題卡頂部篇名 Title -->
+              <div id="text-study-title-box" class="hidden text-center px-2"></div>
+
               <!-- 課文模式專屬：中文翻譯題目區 -->
               <div id="text-study-prompt-box" class="hidden text-center px-2">
                 <div id="text-study-zh-prompt" class="text-xl font-semibold leading-relaxed tracking-wide whitespace-pre-line select-text" style="color: var(--front-ink);"></div>
@@ -588,7 +591,7 @@
             <div id="text-study-past-back-list" class="hidden space-y-4 pb-6"></div>
             <div id="back-active-stage" class="w-full flex flex-col justify-center my-auto shrink-0">
               <div class="px-3 py-5 text-center transition-colors">
-                <div id="back-full-sentence" class="japanese-text text-lg sm:text-xl font-semibold leading-relaxed tracking-wide"></div>
+                <div id="back-full-sentence" class="japanese-text text-xl md:text-2xl font-bold leading-relaxed tracking-wide"></div>
               </div>
             </div>
           </div>
@@ -1205,10 +1208,10 @@
     </div>
   </div>
 
-  <script src="data/palettes.js?v=63"></script>
-  <script src="data/japan-travel.js?v=63"></script>
-  <script src="js/study-engine.js?v=63"></script>
-  <script src="js/travel-guide.js?v=63"></script>
-  <script src="js/app.js?v=63"></script>
+  <script src="data/palettes.js?v=64"></script>
+  <script src="data/japan-travel.js?v=64"></script>
+  <script src="js/study-engine.js?v=64"></script>
+  <script src="js/travel-guide.js?v=64"></script>
+  <script src="js/app.js?v=64"></script>
 </body>
 </html>
