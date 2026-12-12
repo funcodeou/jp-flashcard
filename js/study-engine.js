@@ -787,10 +787,12 @@ function renderCurrentFlashcard() {
       .slice(0, currentStudy.currentIndex)
       .filter(prevCard => prevCard._sourceType === 'text' && prevCard._articleId === card._articleId);
 
+    const titleJa = String(card._titleJa || card._articleTitle || '').trim();
+    const titleZh = String(card._titleZh || '').trim();
+    const hasTitle = Boolean(titleJa || titleZh);
+
     if (textTitleBox) {
-      const titleJa = String(card._titleJa || card._articleTitle || '').trim();
-      const titleZh = String(card._titleZh || '').trim();
-      if (prevAnsweredSameArticle.length === 0 && (titleJa || titleZh)) {
+      if (prevAnsweredSameArticle.length === 0 && hasTitle) {
         textTitleBox.classList.remove('hidden');
         textTitleBox.innerHTML = `
           <div class="space-y-0.5">
@@ -815,7 +817,13 @@ function renderCurrentFlashcard() {
       }
       if (pastFrontListEl) {
         pastFrontListEl.classList.remove('hidden');
-        pastFrontListEl.innerHTML = prevAnsweredSameArticle.map(p => `
+        const pastTitleHtml = hasTitle ? `
+          <div class="past-sentence-muted pb-3 border-b border-dashed text-center space-y-0.5 select-text" style="border-color: var(--front-pale); color: var(--front-ink);">
+            ${titleJa ? `<div class="japanese-text text-sm sm:text-base font-bold tracking-wide" style="color: var(--front-accent);">${escapeHtml(titleJa)}</div>` : ''}
+            ${titleZh && titleZh !== titleJa ? `<div class="text-sm sm:text-base font-medium whitespace-pre-line">${escapeHtml(titleZh)}</div>` : ''}
+          </div>
+        ` : '';
+        pastFrontListEl.innerHTML = pastTitleHtml + prevAnsweredSameArticle.map(p => `
           <div class="past-sentence-muted pb-3.5 border-b border-dashed text-center space-y-1 select-text" style="border-color: var(--front-pale); color: var(--front-ink);">
             <div class="japanese-text text-sm sm:text-base font-medium leading-relaxed whitespace-pre-line">${escapeHtml(p._jpFull || '')}</div>
             ${p._zh ? `<div class="text-sm sm:text-base font-normal leading-relaxed whitespace-pre-line">${escapeHtml(p._zh)}</div>` : ''}
@@ -1340,6 +1348,9 @@ async function evaluateAnswer(userInput, isSkipped) {
       .filter(prevCard => prevCard._sourceType === 'text' && prevCard._articleId === card._articleId);
 
     if (prevAnsweredSameArticle.length > 0) {
+      const bTitleJa = String(card._titleJa || card._articleTitle || '').trim();
+      const bTitleZh = String(card._titleZh || '').trim();
+      const bHasTitle = Boolean(bTitleJa || bTitleZh);
       if (backScrollWrap) {
         backScrollWrap.className = 'no-scrollbar-scroll flex-1 overflow-y-auto px-1';
         backScrollWrap.style.maxHeight = '320px';
@@ -1349,10 +1360,16 @@ async function evaluateAnswer(userInput, isSkipped) {
       }
       if (pastBackListEl) {
         pastBackListEl.classList.remove('hidden');
-        pastBackListEl.innerHTML = prevAnsweredSameArticle.map(p => `
+        const backPastTitleHtml = bHasTitle ? `
+          <div class="past-sentence-muted pb-3 border-b border-dashed text-center space-y-0.5 select-text" style="border-color: var(--back-pale); color: var(--back-ink);">
+            ${bTitleJa ? `<div class="japanese-text text-sm sm:text-base font-bold tracking-wide" style="color: var(--back-accent);">${escapeHtml(bTitleJa)}</div>` : ''}
+            ${bTitleZh && bTitleZh !== bTitleJa ? `<div class="text-sm sm:text-base font-medium whitespace-pre-line">${escapeHtml(bTitleZh)}</div>` : ''}
+          </div>
+        ` : '';
+        pastBackListEl.innerHTML = backPastTitleHtml + prevAnsweredSameArticle.map(p => `
           <div class="past-sentence-muted pb-3.5 border-b border-dashed text-center space-y-1 select-text" style="border-color: var(--back-pale); color: var(--back-ink);">
             <div class="japanese-text text-sm sm:text-base font-medium leading-relaxed whitespace-pre-line">${escapeHtml(p._jpFull || '')}</div>
-            ${p._zh ? `<div class="text-xs whitespace-pre-line">${escapeHtml(p._zh)}</div>` : ''}
+            ${p._zh ? `<div class="text-sm sm:text-base font-normal leading-relaxed whitespace-pre-line">${escapeHtml(p._zh)}</div>` : ''}
           </div>
         `).join('');
       }
