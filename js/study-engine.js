@@ -862,6 +862,27 @@ function renderCurrentFlashcard() {
       textTitleBox.innerHTML = '';
     }
     textPromptBox.classList.add('hidden');
+
+    const sentHintBox = document.getElementById('sentence-prompt-hint-box');
+    const sentHintText = document.getElementById('sentence-prompt-hint-text');
+    const qHintCol = topic && topic.Question_Hint_Col ? String(topic.Question_Hint_Col).trim() : '';
+    const qHintVal = qHintCol && card[qHintCol] !== undefined ? String(card[qHintCol] || '').trim() : '';
+    if (sentHintBox && sentHintText) {
+      if (qHintVal) {
+        sentHintBox.classList.remove('hidden');
+        sentHintText.textContent = qHintVal;
+      } else {
+        sentHintBox.classList.add('hidden');
+        sentHintText.textContent = '';
+      }
+    }
+  }
+
+  if (isTextCard) {
+    const sentHintBox = document.getElementById('sentence-prompt-hint-box');
+    const sentHintText = document.getElementById('sentence-prompt-hint-text');
+    if (sentHintBox) sentHintBox.classList.add('hidden');
+    if (sentHintText) sentHintText.textContent = '';
   }
 
   const qArea = document.getElementById('card-question-area');
@@ -1408,7 +1429,20 @@ async function evaluateAnswer(userInput, isSkipped) {
       pastBackListEl.classList.add('hidden');
       pastBackListEl.innerHTML = '';
     }
-    document.getElementById('back-full-sentence').innerHTML = `<div style="color: var(--back-ink);">${fullJpHtml}</div>`;
+    const qHintColBack = topic && topic.Question_Hint_Col ? String(topic.Question_Hint_Col).trim() : '';
+    const qHintValBack = qHintColBack && card[qHintColBack] !== undefined ? String(card[qHintColBack] || '').trim() : '';
+    if (qHintValBack) {
+      const qHintHtml = escapeHtml(qHintValBack).replace(/\n/g, '<br>');
+      document.getElementById('back-full-sentence').innerHTML = `
+        <div class="text-xl font-semibold leading-relaxed tracking-wide" style="color: var(--back-ink);">
+          ${qHintHtml}
+        </div>
+        <div class="w-24 mx-auto my-3.5 border-t" style="border-color: var(--back-pale);"></div>
+        <div style="color: var(--back-ink);" class="japanese-text text-xl font-semibold leading-relaxed tracking-wide">${fullJpHtml}</div>
+      `;
+    } else {
+      document.getElementById('back-full-sentence').innerHTML = `<div style="color: var(--back-ink);">${fullJpHtml}</div>`;
+    }
     const ansCols = Array.isArray(topic.Answer_Cols_JSON) ? topic.Answer_Cols_JSON : [];
     if (ansCols.length > 0) {
       if (ansBtn) ansBtn.classList.remove('hidden');

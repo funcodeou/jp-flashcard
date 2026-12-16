@@ -495,6 +495,12 @@
               <!-- 課文模式專屬：第一張出題卡頂部篇名 Title -->
               <div id="text-study-title-box" class="hidden text-center px-2"></div>
 
+              <!-- 單句模式專屬：出題欄位1（提示）與分隔線 -->
+              <div id="sentence-prompt-hint-box" class="hidden text-center px-2">
+                <div id="sentence-prompt-hint-text" class="text-xl font-semibold leading-relaxed tracking-wide whitespace-pre-line select-text" style="color: var(--front-ink);"></div>
+                <div class="w-24 mx-auto mt-3.5 border-t" style="border-color: var(--front-pale);"></div>
+              </div>
+
               <!-- 課文模式專屬：中文翻譯題目區 -->
               <div id="text-study-prompt-box" class="hidden text-center px-2">
                 <div id="text-study-zh-prompt" class="text-xl font-semibold leading-relaxed tracking-wide whitespace-pre-line select-text" style="color: var(--front-ink);"></div>
@@ -854,17 +860,22 @@
 
         <div id="column-config-fields" class="hidden space-y-4">
           <div>
-            <label class="block font-bold mb-1">3. 出題卡片－出題欄位（單選）</label>
+            <label class="block font-bold mb-1">3. 出題卡片－出題欄位1（提示）</label>
+            <select id="topic-question-hint-col" style="border-color: var(--mizuiro);" class="w-full border rounded-xl px-3 py-2 bg-white"></select>
+          </div>
+
+          <div>
+            <label class="block font-bold mb-1">4. 出題卡片－出題欄位2（考題）</label>
             <select id="topic-question-col" style="border-color: var(--mizuiro);" class="w-full border rounded-xl px-3 py-2 bg-white"></select>
           </div>
 
           <div>
-            <label class="block font-bold mb-1">4. 出題卡片－提示欄位（可多選）</label>
+            <label class="block font-bold mb-1">5. 出題卡片－提示欄位（可多選）</label>
             <div id="topic-hint-cols" style="background-color: var(--bg-tint); border-color: var(--usumizuiro);" class="max-h-32 overflow-y-auto border rounded-xl p-2.5 grid grid-cols-2 gap-1.5"></div>
           </div>
 
           <div>
-            <label class="block font-bold mb-1">5. 答案卡片－展示欄位（可多選）</label>
+            <label class="block font-bold mb-1">6. 答案卡片－展示欄位（可多選）</label>
             <div id="topic-answer-cols" style="background-color: var(--bg-tint); border-color: var(--usumizuiro);" class="max-h-32 overflow-y-auto border rounded-xl p-2.5 grid grid-cols-2 gap-1.5"></div>
           </div>
         </div>
@@ -1208,10 +1219,10 @@
     </div>
   </div>
 
-  <script src="data/palettes.js?v=65"></script>
-  <script src="data/japan-travel.js?v=65"></script>
-  <script src="js/study-engine.js?v=65"></script>
-  <script src="js/travel-guide.js?v=65"></script>
-  <script src="js/app.js?v=65"></script>
+  <script src="data/palettes.js?v=66"></script>
+  <script src="data/japan-travel.js?v=66"></script>
+  <script src="js/study-engine.js?v=66"></script>
+  <script src="js/travel-guide.js?v=66"></script>
+  <script src="js/app.js?v=66"></script>
 </body>
 </html>

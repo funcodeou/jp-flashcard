@@ -423,6 +423,7 @@ async function openEditTopicModal(topicId) {
     document.getElementById('topic-name').value = cfg.Topic_Name;
     select.value = cfg.Sheet_Name;
     await loadSheetColumnsForConfig(cfg.Sheet_Name, {
+      questionHintCol: cfg.Question_Hint_Col || '',
       questionCol: cfg.Question_Col,
       hintCols: Array.isArray(cfg.Hint_Cols_JSON) ? cfg.Hint_Cols_JSON : [],
       answerCols: Array.isArray(cfg.Answer_Cols_JSON) ? cfg.Answer_Cols_JSON : []
@@ -459,6 +460,17 @@ async function loadSheetColumnsForConfig(sheetName, preset) {
   const res = await callGasGet({ action: 'getCards', sheetName });
   tempSheetHeaders = res.headers.filter((h, idx) => idx > 0 && h);
   tempSheetCards = res.cards || [];
+
+  const qHintSelect = document.getElementById('topic-question-hint-col');
+  if (qHintSelect) {
+    qHintSelect.innerHTML = '<option value="">（無）</option>' +
+      tempSheetHeaders.map(h => `<option value="${h}">${h}</option>`).join('');
+    if (preset && preset.questionHintCol && tempSheetHeaders.includes(preset.questionHintCol)) {
+      qHintSelect.value = preset.questionHintCol;
+    } else {
+      qHintSelect.value = '';
+    }
+  }
 
   const qSelect = document.getElementById('topic-question-col');
   qSelect.innerHTML = tempSheetHeaders.map(h => `<option value="${h}">${h}</option>`).join('');
@@ -498,6 +510,7 @@ function openRandomPreviewModal() {
 }
 
 function renderRandomCardSample() {
+  const qHintCol = document.getElementById('topic-question-hint-col')?.value || '';
   const qCol = document.getElementById('topic-question-col').value;
   const hintCols = Array.from(document.querySelectorAll('.hint-col-cb:checked')).map(el => el.value);
   const ansCols = Array.from(document.querySelectorAll('.answer-col-cb:checked')).map(el => el.value);
@@ -520,10 +533,15 @@ function renderRandomCardSample() {
   const qEl = document.getElementById('rand-preview-question');
   const fullEl = document.getElementById('rand-preview-full-sentence');
 
+  const qHintSampleHtml = qHintCol && sampleCard[qHintCol]
+    ? `<div class="text-sm font-semibold mb-2">${escapeHtml(sampleCard[qHintCol])}</div><div class="w-16 mx-auto mb-2.5 border-t" style="border-color: var(--mizuiro);"></div>`
+    : '';
+
   if (match) {
     qEl.innerHTML = `
+      ${qHintSampleHtml}
       <span>${escapeHtml(match[1])}</span>
-      <span style="border-color: var(--misorairo); background-color: #ffffff; color: var(--misorairo);" class="inline-block border-b-2 px-3 py-0.5 mx-1 text-xs rounded">輸入框</span>
+      <span style="background-color: #ffffff; color: var(--misorairo);" class="inline-block px-3 py-0.5 mx-1 text-xs rounded">輸入框</span>
       <span>${escapeHtml(match[3])}</span>
     `;
     fullEl.innerHTML = `${escapeHtml(match[1])}<span class="underline decoration-2 mx-0.5">${escapeHtml(match[2])}</span>${escapeHtml(match[3])}`;
@@ -541,6 +559,7 @@ function renderRandomCardSample() {
 async function submitNewTopic() {
   const topicName = document.getElementById('topic-name').value.trim();
   const sheetName = document.getElementById('topic-sheet-select').value;
+  const questionHintCol = document.getElementById('topic-question-hint-col')?.value || '';
   const questionCol = document.getElementById('topic-question-col').value;
   const hintCols = Array.from(document.querySelectorAll('.hint-col-cb:checked')).map(el => el.value);
   const answerCols = Array.from(document.querySelectorAll('.answer-col-cb:checked')).map(el => el.value);
@@ -553,7 +572,7 @@ async function submitNewTopic() {
   setLoading(true);
   try {
     const actionName = editingTopicId ? 'updateConfig' : 'saveConfig';
-    const configPayload = { topicName, sheetName, questionCol, hintCols, answerCols };
+    const configPayload = { topicName, sheetName, questionHintCol, questionCol, hintCols, answerCols };
     if (editingTopicId) configPayload.topicId = editingTopicId;
 
     appState.configs = await callGasPost({
