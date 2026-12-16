@@ -405,6 +405,25 @@ async function submitNewTextTopic() {
   }
 }
 
+const _topicQuestionHintCache = {};
+
+function getTopicQuestionHintCol(cfg) {
+  if (!cfg) return '';
+  if (cfg.Question_Hint_Col && String(cfg.Question_Hint_Col).trim() !== '') {
+    return String(cfg.Question_Hint_Col).trim();
+  }
+  const tid = String(cfg.Topic_ID || '');
+  if (tid) {
+    if (appState.travel && appState.travel.topicQuestionHints && appState.travel.topicQuestionHints[tid]) {
+      return String(appState.travel.topicQuestionHints[tid]).trim();
+    }
+    if (_topicQuestionHintCache[tid]) {
+      return String(_topicQuestionHintCache[tid]).trim();
+    }
+  }
+  return '';
+}
+
 async function openEditTopicModal(topicId) {
   if (!GAS_URL) return openApiModal();
   const cfg = appState.configs.find(c => String(c.Topic_ID) === String(topicId));
@@ -423,7 +442,7 @@ async function openEditTopicModal(topicId) {
     document.getElementById('topic-name').value = cfg.Topic_Name;
     select.value = cfg.Sheet_Name;
     await loadSheetColumnsForConfig(cfg.Sheet_Name, {
-      questionHintCol: cfg.Question_Hint_Col || '',
+      questionHintCol: getTopicQuestionHintCol(cfg),
       questionCol: cfg.Question_Col,
       hintCols: Array.isArray(cfg.Hint_Cols_JSON) ? cfg.Hint_Cols_JSON : [],
       answerCols: Array.isArray(cfg.Answer_Cols_JSON) ? cfg.Answer_Cols_JSON : []
@@ -575,10 +594,26 @@ async function submitNewTopic() {
     const configPayload = { topicName, sheetName, questionHintCol, questionCol, hintCols, answerCols };
     if (editingTopicId) configPayload.topicId = editingTopicId;
 
+    const prevIds = new Set((appState.configs || []).map(c => String(c.Topic_ID)));
+    const targetEditId = editingTopicId ? String(editingTopicId) : '';
     appState.configs = await callGasPost({
       action: actionName,
       config: configPayload
     });
+
+    let resolvedTopicId = targetEditId;
+    if (!resolvedTopicId && Array.isArray(appState.configs)) {
+      const created = appState.configs.find(c => !prevIds.has(String(c.Topic_ID)) && c.Topic_Name === topicName);
+      if (created) resolvedTopicId = String(created.Topic_ID);
+    }
+    if (resolvedTopicId) {
+      _topicQuestionHintCache[resolvedTopicId] = questionHintCol;
+      if (!appState.travel.topicQuestionHints || typeof appState.travel.topicQuestionHints !== 'object') {
+        appState.travel.topicQuestionHints = {};
+      }
+      appState.travel.topicQuestionHints[resolvedTopicId] = questionHintCol;
+      await callGasPost({ action: 'saveTravel', travel: appState.travel }).catch(err => console.error('儲存出題欄位1設定失敗:', err));
+    }
     editingTopicId = null;
     closeModal('modal-add-topic');
     renderHomeTopics();

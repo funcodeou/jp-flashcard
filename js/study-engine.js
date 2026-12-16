@@ -865,7 +865,7 @@ function renderCurrentFlashcard() {
 
     const sentHintBox = document.getElementById('sentence-prompt-hint-box');
     const sentHintText = document.getElementById('sentence-prompt-hint-text');
-    const qHintCol = topic && topic.Question_Hint_Col ? String(topic.Question_Hint_Col).trim() : '';
+    const qHintCol = typeof getTopicQuestionHintCol === 'function' ? getTopicQuestionHintCol(topic) : (topic && topic.Question_Hint_Col ? String(topic.Question_Hint_Col).trim() : '');
     const qHintVal = qHintCol && card[qHintCol] !== undefined ? String(card[qHintCol] || '').trim() : '';
     if (sentHintBox && sentHintText) {
       if (qHintVal) {
@@ -1429,7 +1429,7 @@ async function evaluateAnswer(userInput, isSkipped) {
       pastBackListEl.classList.add('hidden');
       pastBackListEl.innerHTML = '';
     }
-    const qHintColBack = topic && topic.Question_Hint_Col ? String(topic.Question_Hint_Col).trim() : '';
+    const qHintColBack = typeof getTopicQuestionHintCol === 'function' ? getTopicQuestionHintCol(topic) : (topic && topic.Question_Hint_Col ? String(topic.Question_Hint_Col).trim() : '');
     const qHintValBack = qHintColBack && card[qHintColBack] !== undefined ? String(card[qHintColBack] || '').trim() : '';
     if (qHintValBack) {
       const qHintHtml = escapeHtml(qHintValBack).replace(/\n/g, '<br>');
