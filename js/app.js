@@ -540,10 +540,11 @@ function renderRandomCardSample() {
   document.getElementById('random-preview-meta').textContent =
     `資料來源：第 ${sampleCard._rowIndex} 列（共 ${tempSheetCards.length} 筆資料隨機抽選）`;
 
+  const previewRowIdHtml = `<div><strong>Row ID: </strong>${escapeHtml(sampleCard._rowIndex || '—')}</div>`;
   const hintsEl = document.getElementById('rand-preview-hints');
-  hintsEl.innerHTML = hintCols.length
+  hintsEl.innerHTML = previewRowIdHtml + (hintCols.length
     ? hintCols.map(h => `<div><strong>${escapeHtml(h)}：</strong>${escapeHtml(sampleCard[h] || '（空白）')}</div>`).join('')
-    : '<span class="text-slate-400">（未設定提示欄位）</span>';
+    : '');
 
   const rawQ = String(sampleCard[qCol] || '').trim();
   const clozeRegex = /^(.*?)\[(.+?)\](.*)$/;
@@ -570,9 +571,9 @@ function renderRandomCardSample() {
   }
 
   const ansEl = document.getElementById('rand-preview-answers');
-  ansEl.innerHTML = ansCols.length
+  ansEl.innerHTML = previewRowIdHtml + (ansCols.length
     ? ansCols.map(h => `<div><strong>${escapeHtml(h)}：</strong>${escapeHtml(sampleCard[h] || '（空白）')}</div>`).join('')
-    : '<span class="text-slate-400">（未設定答案展示欄位）</span>';
+    : '');
 }
 
 async function submitNewTopic() {

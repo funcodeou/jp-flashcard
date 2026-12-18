@@ -926,15 +926,11 @@ function renderCurrentFlashcard() {
     hintsArea.innerHTML = '';
   } else {
     const hintCols = Array.isArray(topic.Hint_Cols_JSON) ? topic.Hint_Cols_JSON : [];
-    if (hintCols.length > 0) {
-      if (hintBtn) hintBtn.classList.remove('hidden');
-      hintsArea.innerHTML = hintCols.map(col =>
-        `<div><span class="font-bold text-slate-600">${escapeHtml(col)}：</span><span class="whitespace-pre-line">${escapeHtml(card[col] || '—')}</span></div>`
-      ).join('');
-    } else {
-      if (hintBtn) hintBtn.classList.add('hidden');
-      hintsArea.innerHTML = '';
-    }
+    const rowIdHtml = `<div><span class="font-bold text-slate-600">Row ID: </span><span>${escapeHtml(card._rowIndex || '—')}</span></div>`;
+    if (hintBtn) hintBtn.classList.remove('hidden');
+    hintsArea.innerHTML = rowIdHtml + hintCols.map(col =>
+      `<div><span class="font-bold text-slate-600">${escapeHtml(col)}：</span><span class="whitespace-pre-line">${escapeHtml(card[col] || '—')}</span></div>`
+    ).join('');
   }
 
   setTimeout(() => {
@@ -1444,15 +1440,11 @@ async function evaluateAnswer(userInput, isSkipped) {
       document.getElementById('back-full-sentence').innerHTML = `<div style="color: var(--back-ink);">${fullJpHtml}</div>`;
     }
     const ansCols = Array.isArray(topic.Answer_Cols_JSON) ? topic.Answer_Cols_JSON : [];
-    if (ansCols.length > 0) {
-      if (ansBtn) ansBtn.classList.remove('hidden');
-      ansArea.innerHTML = ansCols.map(col =>
-        `<div style="color: var(--back-ink);"><span class="font-bold opacity-75">${escapeHtml(col)}：</span><span class="whitespace-pre-line">${escapeHtml(card[col] || '—')}</span></div>`
-      ).join('');
-    } else {
-      if (ansBtn) ansBtn.classList.add('hidden');
-      ansArea.innerHTML = '';
-    }
+    const backRowIdHtml = `<div style="color: var(--back-ink);"><span class="font-bold opacity-75">Row ID: </span><span>${escapeHtml(card._rowIndex || '—')}</span></div>`;
+    if (ansBtn) ansBtn.classList.remove('hidden');
+    ansArea.innerHTML = backRowIdHtml + ansCols.map(col =>
+      `<div style="color: var(--back-ink);"><span class="font-bold opacity-75">${escapeHtml(col)}：</span><span class="whitespace-pre-line">${escapeHtml(card[col] || '—')}</span></div>`
+    ).join('');
   }
 
   const syncTasks = [callGasPost({ action: 'saveTravel', travel: appState.travel })];
