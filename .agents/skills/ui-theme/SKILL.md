@@ -31,6 +31,12 @@ description: jp-flashcard 的和風視覺系統、動態卡色、Tailwind CDN �
 - 本專案透過 `<script src="https://cdn.tailwindcss.com"></script>` 即時編譯 class，**不要動態拼接殘缺的 Tailwind 類別名稱**（例如 `bg-${color}-500`），動態顏色一律改用 inline `style="background-color: var(...)"` 或完整靜態 class 字串。
 - 頁尾與全頁已設定 `overscroll-behavior-y: none`、`overflow-x: clip` 與 `interactive-widget=resizes-content`，新增彈窗或卡片時需保持行動端無橫向捲軸。
 
+## 不可省略的常駐卡片元素（單句模式）
+
+- 單詞與文法（單句模式）的**出題卡提示區**、**答案卡展示區**與**「預覽卡片」彈窗**，首行一律固定顯示 `Row ID: <列數>`。
+- 即使該主題未勾選任何提示或展示欄位，單句出題卡左上角的文件圖示（`📄`）仍**必須常駐顯示**，不可因提示欄為空而隱藏。
+- 上述 `Row ID` 與 `📄` 常駐規則僅限單句模式，**不套用於文本模式**。
+
 ## 行動端與桌面端雙端約定
 
 - **行動端（375px–430px）**：

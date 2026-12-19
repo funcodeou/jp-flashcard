@@ -29,12 +29,30 @@ description: jp-flashcard 前端架構、全域狀態、GAS API 與學習引擎�
 ## 視圖與題庫類型約定
 
 - **四個頂層視圖**：`view-home`、`view-filter`、`view-study`、`view-travel`，統一透過 `switchView(viewName)` 切換；彈窗統一用 `openModal(id)` / `closeModal(id)`。
-- **兩種題庫模式**：
-  - **單句題庫（Google Sheets）**：出題欄必須含 `[答案]` 克漏字標記；分類篩選以工作表 C 欄（`__COL_C__`）的逗號分隔階層標籤為準（同欄聯集、跨欄交集）。
-  - **文本題庫（Google Drive `.txt`）**：以 `isTextTopicConfig(cfg)` 判定（`Sheet_Name === '__TEXT__'` 或 `Hint_Cols_JSON.sourceType === 'text'`），元資料透過 `getTextTopicMeta(cfg)` 讀取。
+- **兩種題庫模式與不可混用邊界**：
+  - **單句題庫（Google Sheets）**：
+    - 主出題欄必須含 `[答案]` 克漏字標記；分類篩選以工作表 C 欄（`__COL_C__`）的逗號分隔階層標籤為準（同欄聯集、跨欄交集）。
+    - 「出題欄位1（提示）」僅用於單句模式，**不要求**含有 `[ ]` 標記。
+    - 答案比對 `evaluateAnswer()` 只認 `#cloze-input` 的精確字元值，與遮罩顯示狀態無關。
+    - 單句卡片的 `Row ID` 與 `📄` 常駐顯示規則見 [ui-theme](../ui-theme/SKILL.md)，**不套用於文本模式**。
+  - **文本題庫（Google Drive `.txt`）**：
+    - 以 `isTextTopicConfig(cfg)` 判定（`Sheet_Name === '__TEXT__'` 或 `Hint_Cols_JSON.sourceType === 'text'`），元資料透過 `getTextTopicMeta(cfg)` 讀取。
+    - 文本模式一律隱藏「出題欄位1（提示）」，且維持既有練習行為，不套用單句的遮罩規則。
 
-## GAS API 與錯誤處理
+## 單詞／文法遮罩提示與計分隔離紅線
 
+- **輔助推進（`assist`）**：單詞／文法初始只顯示所有非填空字元的底線虛線；按燈泡第 1 下累積隨機揭露 50% → 第 2 下補齊 75% → 第 3 下補齊 100% 並自動填入填空欄答案。
+- **盲測挑戰（`blind`）**：單詞／文法按第 1 下顯示填空欄以外句子 **1 秒**後消失 → 第 2 下只填入填空欄答案（後續點擊維持已填入答案不變）。
+- **暖身練習（`warmup`）與文本卡片**：維持原本行為。
+- **計分與計時器不變原則**：
+  - 調整提示／遮罩動畫或 UI 時，**禁止改動 `calculateScoreDelta()`** 與「只要按過燈泡就不計入答對／答錯／練習紀錄」的計分規則。
+  - 換卡、重答、翻面或交卷時，**必須呼叫 `clearBlindRevealTimer()`** 清理盲測閃現計時器，避免殘留計時器覆寫新卡片文字。
+
+## GAS API、Schema 限制與錯誤處理
+
+- **後端 `Code.gs` 表頭欄位固定**：`saveConfig` / `updateConfig` 只會寫入既有的 `Configs` 工作表欄位，前端多傳的新欄位會被 GAS 靜默略過。
+  - 新增輕量前端設定（例如 `topicQuestionHints`、`topicFilters`、`topicProgress`）時，優先存於 `appState.travel` 並透過 `callGasPost({ action: 'saveTravel', travel: appState.travel })` 持久化。
+  - 若新設定需要後端篩選或超過輕量偏好範疇，修改前務必先與使用者確認是否同步修改 `Code.gs`。
 - 呼叫 GAS 統一使用 `callGasGet(params)` 與 `callGasPost(payload)`：
   - `callGasPost` 必須維持 `headers: { 'Content-Type': 'text/plain;charset=utf-8' }`，避免觸發 GAS 不支援的 CORS preflight。
   - API 請求期間以 `setLoading(true)` / `finally { setLoading(false); }` 成對管理進度條。
