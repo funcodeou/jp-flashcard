@@ -704,6 +704,9 @@ function startStudySession() {
     c._bulbStage = 0;
     c._hasAwardedBulbStage1 = false;
     c._hasAwardedBulbStage2 = false;
+    c._maskEntries = null;
+    c._maskRevealOrder = null;
+    c._assistMaskStage = 0;
   });
   currentStudy.queue = list;
   currentStudy.currentIndex = 0;
@@ -756,7 +759,80 @@ function buildTextArticleTitleHeaderHtml(card, side) {
   `;
 }
 
+let blindRevealTimer = null;
+
+function clearBlindRevealTimer() {
+  if (blindRevealTimer) {
+    clearTimeout(blindRevealTimer);
+    blindRevealTimer = null;
+  }
+}
+
+function getNonClozeCharEntries(card) {
+  const entries = [];
+  const prefix = String(card._prefix || '');
+  const suffix = String(card._suffix || '');
+  for (let i = 0; i < prefix.length; i++) {
+    entries.push({ part: 'prefix', idx: i, ch: prefix[i] });
+  }
+  for (let i = 0; i < suffix.length; i++) {
+    entries.push({ part: 'suffix', idx: i, ch: suffix[i] });
+  }
+  return entries;
+}
+
+function ensureCardMaskOrder(card) {
+  if (!card._maskEntries || !Array.isArray(card._maskEntries)) {
+    const entries = getNonClozeCharEntries(card);
+    const shuffled = entries.map((_, i) => i);
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    card._maskEntries = entries;
+    card._maskRevealOrder = shuffled;
+  }
+}
+
+function buildMaskedSegmentHtml(text, part, revealedSet) {
+  let html = '';
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '\n') {
+      html += '<br>';
+      continue;
+    }
+    const key = `${part}:${i}`;
+    if (revealedSet && revealedSet.has(key)) {
+      html += `<span>${escapeHtml(ch)}</span>`;
+    } else {
+      html += `<span class="inline-block border-b-2 border-dashed mx-[1px] align-baseline select-none text-transparent" style="border-color: var(--front-accent); min-width: 0.9em; line-height: 1.1;">＿</span>`;
+    }
+  }
+  return html;
+}
+
+function getRevealedSetForRatio(card, ratio) {
+  ensureCardMaskOrder(card);
+  const total = card._maskEntries.length;
+  const count = ratio >= 1 ? total : Math.ceil(total * ratio);
+  const revealed = new Set();
+  for (let i = 0; i < count && i < card._maskRevealOrder.length; i++) {
+    const entry = card._maskEntries[card._maskRevealOrder[i]];
+    revealed.add(`${entry.part}:${entry.idx}`);
+  }
+  return revealed;
+}
+
+function updateNonTextClozeMaskDisplay(card, revealedSet) {
+  const prefixEl = document.getElementById('cloze-prefix-span');
+  const suffixEl = document.getElementById('cloze-suffix-span');
+  if (prefixEl) prefixEl.innerHTML = buildMaskedSegmentHtml(String(card._prefix || ''), 'prefix', revealedSet);
+  if (suffixEl) suffixEl.innerHTML = buildMaskedSegmentHtml(String(card._suffix || ''), 'suffix', revealedSet);
+}
+
 function renderCurrentFlashcard() {
+  clearBlindRevealTimer();
   const card = currentStudy.queue[currentStudy.currentIndex];
   const topic = currentStudy.topic;
   currentStudy.isAnswered = false;
@@ -904,15 +980,24 @@ function renderCurrentFlashcard() {
     `;
   } else {
     const inputWidth = Math.max(card._answer.length * 1.4, 5);
+    const modeNow = currentStudy.assistMode;
+    let renderedPrefixHtml = prefixHtml;
+    let renderedSuffixHtml = suffixHtml;
+    if (modeNow === 'assist' || modeNow === 'blind') {
+      ensureCardMaskOrder(card);
+      const initialRevealed = new Set();
+      renderedPrefixHtml = buildMaskedSegmentHtml(String(card._prefix || ''), 'prefix', initialRevealed);
+      renderedSuffixHtml = buildMaskedSegmentHtml(String(card._suffix || ''), 'suffix', initialRevealed);
+    }
     qArea.innerHTML = `
-      <span class="whitespace-pre-line">${prefixHtml}</span>
+      <span id="cloze-prefix-span" class="whitespace-pre-line">${renderedPrefixHtml}</span>
       <input type="text" id="cloze-input" autocomplete="off"
         style="width: ${inputWidth}em; max-width: 100%; background-color: ${inputBgColor}; color: var(--ink-deep);"
         onclick="event.stopPropagation()"
         ondblclick="event.stopPropagation()"
         onkeydown="if(event.key==='Enter'){ event.stopPropagation(); submitClozeAnswer(event); }"
         class="px-3 py-1.5 text-center focus:outline-none rounded-xl japanese-text text-xl font-semibold leading-relaxed tracking-wide">
-      <span class="whitespace-pre-line">${suffixHtml}</span>
+      <span id="cloze-suffix-span" class="whitespace-pre-line">${renderedSuffixHtml}</span>
     `;
   }
 
@@ -1045,6 +1130,36 @@ function revealAndFillFrontAnswer(event) {
   };
 
   if (mode === 'assist') {
+    if (card._sourceType !== 'text') {
+      // 單詞／文法輔助推進：1下→隨機補齊50%、2下→補齊75%、3下→補齊100%並填入填空答案（計分維持不變）
+      const mStage = Number(card._assistMaskStage) || 0;
+      if (mStage === 0) {
+        card._assistMaskStage = 1;
+        card._bulbStage = 1;
+        updateNonTextClozeMaskDisplay(card, getRevealedSetForRatio(card, 0.5));
+        if (!card._hasAwardedBulbStage1) {
+          card._hasAwardedBulbStage1 = true;
+          addBulbMileageOnce(0.25);
+        }
+      } else if (mStage === 1) {
+        card._assistMaskStage = 2;
+        card._bulbStage = 1;
+        updateNonTextClozeMaskDisplay(card, getRevealedSetForRatio(card, 0.75));
+      } else {
+        card._assistMaskStage = 3;
+        card._bulbStage = 2;
+        updateNonTextClozeMaskDisplay(card, getRevealedSetForRatio(card, 1.0));
+        if (inputEl) {
+          inputEl.value = card._answer;
+        }
+        if (!card._hasAwardedBulbStage2) {
+          card._hasAwardedBulbStage2 = true;
+          addBulbMileageOnce(0.1);
+        }
+      }
+      return;
+    }
+
     const currentStage = Number(card._bulbStage) || 0;
     if (currentStage === 0) {
       // 輔助推進第 1 次按燈泡：顯示灰底答案提示（仍停留在出題正面），直接 +0.25 km
@@ -1075,7 +1190,20 @@ function revealAndFillFrontAnswer(event) {
     return;
   }
 
-  // 暖身練習（warmup）與盲測挑戰（blind）：按第 1 次燈泡即填入完整答案（仍停留在出題正面），直接 +0.1 km
+  if (mode === 'blind' && card._sourceType !== 'text') {
+    // 單詞／文法盲測挑戰：按提示一次顯示填空欄以外所有詞彙，維持 5 秒後消失（重複點擊重新起算 5 秒；計分維持不變）
+    clearBlindRevealTimer();
+    updateNonTextClozeMaskDisplay(card, getRevealedSetForRatio(card, 1.0));
+    blindRevealTimer = setTimeout(() => {
+      if (!currentStudy.isAnswered && currentStudy.queue[currentStudy.currentIndex] === card) {
+        updateNonTextClozeMaskDisplay(card, new Set());
+      }
+      blindRevealTimer = null;
+    }, 5000);
+    return;
+  }
+
+  // 暖身練習（warmup）與文本盲測挑戰（blind）：按第 1 次燈泡即填入完整答案（仍停留在出題正面），直接 +0.1 km
   card._bulbStage = 2;
   if (inputEl) {
     inputEl.value = card._answer;
@@ -1089,6 +1217,7 @@ function revealAndFillFrontAnswer(event) {
 }
 
 function retryCurrentCard() {
+  clearBlindRevealTimer();
   currentStudy.retryCount += 1;
   renderCurrentFlashcard();
 }
@@ -1179,6 +1308,7 @@ function calculateScoreDelta(mode, isCorrect, retryCount, hasFirstFailed) {
 }
 
 async function evaluateAnswer(userInput, isSkipped) {
+  clearBlindRevealTimer();
   currentStudy.isAnswered = true;
   const card = currentStudy.queue[currentStudy.currentIndex];
   markCardAttemptedInRound(card);
@@ -1506,6 +1636,7 @@ async function flagCurrentCardForRevision() {
 }
 
 function nextCard() {
+  clearBlindRevealTimer();
   currentStudy.retryCount = 0;
   currentStudy.hasFirstFailed = false;
   if (currentStudy.currentIndex + 1 < currentStudy.queue.length) {
