@@ -1139,6 +1139,32 @@
     </div>
   </div>
 
+  <!-- ==================== 彈窗 7B：景點大圖檢視燈箱（縮放＋點擊換下一張） ==================== -->
+  <div id="modal-travel-lightbox" class="hidden fixed inset-0 z-[70] bg-slate-950/92 backdrop-blur-sm flex flex-col select-none">
+    <div class="px-4 py-3 flex items-center justify-between gap-3 text-white shrink-0">
+      <div id="lightbox-title" class="font-bold text-sm sm:text-base truncate"></div>
+      <button type="button" onclick="closeTravelLightbox()" aria-label="關閉大圖預覽" title="關閉"
+        class="w-10 h-10 shrink-0 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white text-lg transition cursor-pointer">✕</button>
+    </div>
+
+    <div id="lightbox-stage" class="flex-1 relative overflow-hidden flex items-center justify-center touch-none cursor-pointer px-3">
+      <div id="lightbox-media-wrap" class="will-change-transform flex items-center justify-center max-w-[94vw] max-h-[74vh]"></div>
+    </div>
+
+    <div class="px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-center gap-2 shrink-0">
+      <button type="button" onclick="stepTravelLightbox(-1)" aria-label="上一張" title="上一張"
+        class="w-10 h-10 flex items-center justify-center rounded-full bg-white/12 hover:bg-white/24 text-white text-lg font-bold transition cursor-pointer">‹</button>
+      <button type="button" onclick="adjustTravelLightboxZoom(-0.35)" aria-label="縮小" title="縮小"
+        class="w-10 h-10 flex items-center justify-center rounded-full bg-white/12 hover:bg-white/24 text-white text-lg font-bold transition cursor-pointer">−</button>
+      <button type="button" id="lightbox-zoom-label" onclick="resetTravelLightboxZoom()" aria-label="重設縮放" title="重設為 100%"
+        class="min-w-[60px] h-10 px-3 flex items-center justify-center rounded-full bg-white/12 hover:bg-white/24 text-white text-xs font-bold tabular-nums transition cursor-pointer">100%</button>
+      <button type="button" onclick="adjustTravelLightboxZoom(0.35)" aria-label="放大" title="放大"
+        class="w-10 h-10 flex items-center justify-center rounded-full bg-white/12 hover:bg-white/24 text-white text-lg font-bold transition cursor-pointer">+</button>
+      <button type="button" onclick="stepTravelLightbox(1)" aria-label="下一張" title="下一張"
+        class="w-10 h-10 flex items-center justify-center rounded-full bg-white/12 hover:bg-white/24 text-white text-lg font-bold transition cursor-pointer">›</button>
+    </div>
+  </div>
+
   <!-- ==================== 彈窗 8：當地旅遊導覽手冊（雲端 TXT 逐篇解鎖閱讀） ==================== -->
   <div id="modal-travel-guide" class="hidden fixed inset-0 bg-slate-900/55 backdrop-blur-sm z-[60] flex items-center justify-center p-4 overflow-y-auto">
     <div style="border-color: var(--mizuiro);" class="bg-white rounded-2xl border-2 max-w-2xl w-full shadow-2xl overflow-hidden my-8">
@@ -1220,7 +1246,7 @@
   </div>
 
   <script src="data/palettes.js?v=70"></script>
-  <script src="data/japan-travel.js?v=73"></script>
+  <script src="data/japan-travel.js?v=74"></script>
   <script src="js/study-engine.js?v=70"></script>
   <script src="js/travel-guide.js?v=70"></script>
   <script src="js/app.js?v=70"></script>

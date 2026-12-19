@@ -385,25 +385,31 @@ function renderMilestoneCoverContent(stop, customPhotoBase64, options = {}) {
   const albumOverlayHtml = !isCompactThumb
     ? `
       <div class="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-900/55 to-transparent"></div>
-      <div class="pointer-events-none absolute top-2 left-3 right-12 text-[10px] font-bold tracking-wide text-white/95 truncate select-none" style="text-shadow: 0 1px 2px rgba(0,0,0,0.5);">
-        JAPAN MILESTONE • ${stop.km} KM
-      </div>
-      <div class="pointer-events-none absolute bottom-2 left-3 right-20 text-sm font-bold text-white truncate select-none" style="text-shadow: 0 1px 3px rgba(0,0,0,0.65);">
+      <div class="pointer-events-none absolute bottom-2 left-3 right-32 text-sm font-bold text-white truncate select-none" style="text-shadow: 0 1px 3px rgba(0,0,0,0.65);">
         ${safeName}
       </div>
     `
     : '';
 
-  const counterHtml = hasMultiple
-    ? `<span class="pointer-events-none absolute top-2 right-2.5 text-[11px] font-bold text-white tabular-nums select-none" style="text-shadow: 0 1px 3px rgba(0,0,0,0.8);">${activeIdx + 1}/${slides.length}</span>`
-    : '';
+  const expandBtnHtml = `
+    <button type="button" onclick="openTravelLightbox('${stop.id}', event)" title="放大檢視圖片" aria-label="放大檢視圖片"
+      class="w-9 h-9 flex items-center justify-center bg-transparent border-0 p-0 text-white cursor-pointer hover:scale-110 active:scale-95 transition-transform"
+      style="filter: drop-shadow(0 1.5px 3px rgba(0,0,0,0.82));">
+      <svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="15 3 21 3 21 9"/>
+        <polyline points="9 21 3 21 3 15"/>
+        <line x1="21" y1="3" x2="14" y2="10"/>
+        <line x1="3" y1="21" x2="10" y2="14"/>
+      </svg>
+    </button>
+  `;
 
   const uploadBtnHtml = showUploadBtn
     ? `
       <label onclick="event.stopPropagation()" title="替換照片" aria-label="替換照片"
-        class="w-10 h-10 flex items-center justify-center text-white cursor-pointer hover:scale-110 active:scale-95 transition-transform"
-        style="filter: drop-shadow(0 1.5px 3px rgba(0,0,0,0.8));">
-        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        class="w-9 h-9 flex items-center justify-center text-white cursor-pointer hover:scale-110 active:scale-95 transition-transform"
+        style="filter: drop-shadow(0 1.5px 3px rgba(0,0,0,0.82));">
+        <svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
           <circle cx="12" cy="13" r="4"/>
         </svg>
@@ -418,9 +424,9 @@ function renderMilestoneCoverContent(stop, customPhotoBase64, options = {}) {
 
   const guideBtnHtml = `
     <button type="button" onclick="${guideClickHandler}" title="開啟當地旅遊導覽手冊" aria-label="開啟當地旅遊導覽手冊"
-      class="w-10 h-10 flex items-center justify-center bg-transparent border-0 p-0 text-white cursor-pointer hover:scale-110 active:scale-95 transition-transform"
-      style="filter: drop-shadow(0 1.5px 3px rgba(0,0,0,0.8));">
-      <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      class="w-9 h-9 flex items-center justify-center bg-transparent border-0 p-0 text-white cursor-pointer hover:scale-110 active:scale-95 transition-transform"
+      style="filter: drop-shadow(0 1.5px 3px rgba(0,0,0,0.82));">
+      <svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
         <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
       </svg>
@@ -436,13 +442,286 @@ function renderMilestoneCoverContent(stop, customPhotoBase64, options = {}) {
     <div ${coverClickAttr} class="w-full h-full relative ${cursorClass}">
       ${mediaHtml}
       ${albumOverlayHtml}
-      ${counterHtml}
       <div class="absolute bottom-1 right-1 flex items-center gap-0.5 z-10">
+        ${expandBtnHtml}
         ${uploadBtnHtml}
         ${guideBtnHtml}
       </div>
     </div>
   `;
+}
+
+// ==================== 全螢幕圖片檢視燈箱（縮放＋拖曳＋點擊換下一張） ====================
+const travelLightboxState = {
+  isOpen: false,
+  stopId: null,
+  zoom: 1,
+  offsetX: 0,
+  offsetY: 0,
+  dragging: false,
+  moved: false,
+  startX: 0,
+  startY: 0,
+  originX: 0,
+  originY: 0,
+  pinchStartDist: 0,
+  pinchStartZoom: 1,
+  lastTouchTime: 0,
+  bound: false
+};
+
+function syncStopCoverDom(stopId) {
+  const stop = JAPAN_ROUTE.find(s => s.id === stopId);
+  if (!stop || !appState?.travel) return;
+  const { loop, unlockedMilestones } = appState.travel;
+  const key = `loop${loop}_${stop.id}`;
+  const record = unlockedMilestones[key];
+
+  const albumCover = document.getElementById(`album-cover-${stop.id}`);
+  if (albumCover) {
+    albumCover.innerHTML = renderMilestoneCoverContent(stop, record ? record.customPhoto : '', {
+      isCompactThumb: false,
+      showUploadBtn: true,
+      milestoneKey: key
+    });
+  }
+
+  const currIdx = getCurrentStopIndex(appState.travel.currentKm);
+  const currStop = JAPAN_ROUTE[currIdx];
+  const thumbEl = document.getElementById('current-milestone-thumb');
+  if (thumbEl && currStop && currStop.id === stop.id) {
+    thumbEl.innerHTML = renderMilestoneCoverContent(currStop, record ? record.customPhoto : '', {
+      isCompactThumb: true,
+      showUploadBtn: false
+    });
+  }
+}
+
+function applyTravelLightboxTransform() {
+  const wrap = document.getElementById('lightbox-media-wrap');
+  const label = document.getElementById('lightbox-zoom-label');
+  const stage = document.getElementById('lightbox-stage');
+  if (wrap) {
+    wrap.style.transform = `translate3d(${travelLightboxState.offsetX}px, ${travelLightboxState.offsetY}px, 0) scale(${travelLightboxState.zoom})`;
+  }
+  if (label) {
+    label.textContent = `${Math.round(travelLightboxState.zoom * 100)}%`;
+  }
+  if (stage) {
+    stage.style.cursor = travelLightboxState.zoom > 1 ? (travelLightboxState.dragging ? 'grabbing' : 'grab') : 'pointer';
+  }
+}
+
+function resetTravelLightboxZoom() {
+  travelLightboxState.zoom = 1;
+  travelLightboxState.offsetX = 0;
+  travelLightboxState.offsetY = 0;
+  applyTravelLightboxTransform();
+}
+
+function setTravelLightboxZoom(nextZoom) {
+  const clamped = Math.max(1, Math.min(3.5, Math.round(nextZoom * 100) / 100));
+  travelLightboxState.zoom = clamped;
+  if (clamped <= 1) {
+    travelLightboxState.offsetX = 0;
+    travelLightboxState.offsetY = 0;
+  }
+  applyTravelLightboxTransform();
+}
+
+function adjustTravelLightboxZoom(delta) {
+  setTravelLightboxZoom(travelLightboxState.zoom + delta);
+}
+
+function renderTravelLightboxMedia() {
+  const stop = JAPAN_ROUTE.find(s => s.id === travelLightboxState.stopId);
+  const titleEl = document.getElementById('lightbox-title');
+  const wrap = document.getElementById('lightbox-media-wrap');
+  if (!stop || !wrap) return;
+
+  const { loop, unlockedMilestones } = appState.travel;
+  const record = unlockedMilestones[`loop${loop}_${stop.id}`];
+  const slides = getStopImageSlides(stop, record ? record.customPhoto : '');
+  const activeIdx = getTravelSlideIndex(stop.id, slides.length);
+  const currentSlide = slides[activeIdx] || { type: 'svg' };
+  const safeName = typeof escapeHtml === 'function' ? escapeHtml(stop.name) : stop.name;
+
+  if (titleEl) titleEl.textContent = stop.name;
+
+  if (currentSlide.type === 'svg') {
+    wrap.innerHTML = `
+      <div class="w-[88vw] max-w-3xl aspect-[5/2] rounded-2xl overflow-hidden shadow-2xl">
+        ${generatePostcardSVG(stop, '', true)}
+      </div>
+    `;
+  } else {
+    wrap.innerHTML = `
+      <img src="${currentSlide.src}" alt="${safeName}" draggable="false"
+        onerror="handleTravelImageError(this, '${stop.id}', true)"
+        class="max-w-[94vw] max-h-[74vh] w-auto h-auto object-contain rounded-xl shadow-2xl pointer-events-none">
+    `;
+  }
+  resetTravelLightboxZoom();
+}
+
+function bindTravelLightboxEvents() {
+  if (travelLightboxState.bound) return;
+  const stage = document.getElementById('lightbox-stage');
+  if (!stage) return;
+  travelLightboxState.bound = true;
+
+  // 滑鼠滾輪縮放
+  stage.addEventListener('wheel', (e) => {
+    if (!travelLightboxState.isOpen) return;
+    e.preventDefault();
+    const step = e.deltaY < 0 ? 0.25 : -0.25;
+    setTravelLightboxZoom(travelLightboxState.zoom + step);
+  }, { passive: false });
+
+  // 滑鼠拖曳平移 / 點擊換下一張
+  stage.addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || Date.now() - travelLightboxState.lastTouchTime < 500) return;
+    travelLightboxState.dragging = true;
+    travelLightboxState.moved = false;
+    travelLightboxState.startX = e.clientX;
+    travelLightboxState.startY = e.clientY;
+    travelLightboxState.originX = travelLightboxState.offsetX;
+    travelLightboxState.originY = travelLightboxState.offsetY;
+    applyTravelLightboxTransform();
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!travelLightboxState.isOpen || !travelLightboxState.dragging) return;
+    const dx = e.clientX - travelLightboxState.startX;
+    const dy = e.clientY - travelLightboxState.startY;
+    if (Math.hypot(dx, dy) > 6) {
+      travelLightboxState.moved = true;
+    }
+    if (travelLightboxState.zoom > 1) {
+      travelLightboxState.offsetX = travelLightboxState.originX + dx;
+      travelLightboxState.offsetY = travelLightboxState.originY + dy;
+      applyTravelLightboxTransform();
+    }
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (!travelLightboxState.dragging) return;
+    const wasMoved = travelLightboxState.moved;
+    travelLightboxState.dragging = false;
+    applyTravelLightboxTransform();
+    if (!wasMoved && travelLightboxState.isOpen) {
+      stepTravelLightbox(1);
+    }
+  });
+
+  // 觸控：雙指縮放、單指拖曳平移、輕點換下一張
+  stage.addEventListener('touchstart', (e) => {
+    if (!travelLightboxState.isOpen) return;
+    if (e.touches.length === 2) {
+      travelLightboxState.dragging = false;
+      travelLightboxState.moved = true;
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      travelLightboxState.pinchStartDist = Math.hypot(dx, dy) || 1;
+      travelLightboxState.pinchStartZoom = travelLightboxState.zoom;
+    } else if (e.touches.length === 1) {
+      travelLightboxState.dragging = true;
+      travelLightboxState.moved = false;
+      travelLightboxState.startX = e.touches[0].clientX;
+      travelLightboxState.startY = e.touches[0].clientY;
+      travelLightboxState.originX = travelLightboxState.offsetX;
+      travelLightboxState.originY = travelLightboxState.offsetY;
+    }
+  }, { passive: true });
+
+  stage.addEventListener('touchmove', (e) => {
+    if (!travelLightboxState.isOpen) return;
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = Math.hypot(dx, dy);
+      const scale = dist / (travelLightboxState.pinchStartDist || 1);
+      setTravelLightboxZoom(travelLightboxState.pinchStartZoom * scale);
+    } else if (e.touches.length === 1 && travelLightboxState.dragging) {
+      const dx = e.touches[0].clientX - travelLightboxState.startX;
+      const dy = e.touches[0].clientY - travelLightboxState.startY;
+      if (Math.hypot(dx, dy) > 8) {
+        travelLightboxState.moved = true;
+      }
+      if (travelLightboxState.zoom > 1) {
+        e.preventDefault();
+        travelLightboxState.offsetX = travelLightboxState.originX + dx;
+        travelLightboxState.offsetY = travelLightboxState.originY + dy;
+        applyTravelLightboxTransform();
+      }
+    }
+  }, { passive: false });
+
+  stage.addEventListener('touchend', (e) => {
+    if (!travelLightboxState.isOpen) return;
+    travelLightboxState.lastTouchTime = Date.now();
+    if (e.touches.length === 0) {
+      const wasMoved = travelLightboxState.moved;
+      travelLightboxState.dragging = false;
+      if (!wasMoved) {
+        stepTravelLightbox(1);
+      }
+    }
+  });
+
+  // 鍵盤操作
+  window.addEventListener('keydown', (e) => {
+    if (!travelLightboxState.isOpen) return;
+    if (e.key === 'Escape') {
+      closeTravelLightbox();
+    } else if (e.key === 'ArrowRight' || e.key === ' ') {
+      e.preventDefault();
+      stepTravelLightbox(1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      stepTravelLightbox(-1);
+    } else if (e.key === '+' || e.key === '=') {
+      adjustTravelLightboxZoom(0.35);
+    } else if (e.key === '-') {
+      adjustTravelLightboxZoom(-0.35);
+    } else if (e.key === '0') {
+      resetTravelLightboxZoom();
+    }
+  });
+}
+
+function openTravelLightbox(stopId, event) {
+  if (event) event.stopPropagation();
+  const modal = document.getElementById('modal-travel-lightbox');
+  if (!modal) return;
+  bindTravelLightboxEvents();
+  travelLightboxState.stopId = stopId;
+  travelLightboxState.isOpen = true;
+  renderTravelLightboxMedia();
+  modal.classList.remove('hidden');
+}
+
+function closeTravelLightbox() {
+  const modal = document.getElementById('modal-travel-lightbox');
+  if (modal) modal.classList.add('hidden');
+  travelLightboxState.isOpen = false;
+  travelLightboxState.dragging = false;
+}
+
+function stepTravelLightbox(delta) {
+  const stop = JAPAN_ROUTE.find(s => s.id === travelLightboxState.stopId);
+  if (!stop || !appState?.travel) return;
+  const { loop, unlockedMilestones } = appState.travel;
+  const record = unlockedMilestones[`loop${loop}_${stop.id}`];
+  const slides = getStopImageSlides(stop, record ? record.customPhoto : '');
+  if (slides.length <= 1) return;
+
+  const slideKey = getTravelSlideKey(stop.id);
+  const currentIdx = getTravelSlideIndex(stop.id, slides.length);
+  travelSlideIndexMap[slideKey] = ((currentIdx + delta) % slides.length + slides.length) % slides.length;
+  renderTravelLightboxMedia();
+  syncStopCoverDom(stop.id);
 }
 
 function handleTravelImageError(imgEl, stopId, isCompactThumb) {
@@ -464,25 +743,7 @@ function cycleStopSlide(stopId, event) {
   const slideKey = getTravelSlideKey(stop.id);
   const currentIdx = getTravelSlideIndex(stop.id, slides.length);
   travelSlideIndexMap[slideKey] = (currentIdx + 1) % slides.length;
-
-  const albumCover = document.getElementById(`album-cover-${stop.id}`);
-  if (albumCover) {
-    albumCover.innerHTML = renderMilestoneCoverContent(stop, record ? record.customPhoto : '', {
-      isCompactThumb: false,
-      showUploadBtn: true,
-      milestoneKey: key
-    });
-  }
-
-  const currIdx = getCurrentStopIndex(appState.travel.currentKm);
-  const currStop = JAPAN_ROUTE[currIdx];
-  const thumbEl = document.getElementById('current-milestone-thumb');
-  if (thumbEl && currStop && currStop.id === stop.id) {
-    thumbEl.innerHTML = renderMilestoneCoverContent(currStop, record ? record.customPhoto : '', {
-      isCompactThumb: true,
-      showUploadBtn: false
-    });
-  }
+  syncStopCoverDom(stop.id);
 }
 
 function initMapNodes() {
@@ -629,10 +890,12 @@ function renderMilestonesAlbum() {
           })}
         </div>
         <div onclick="openTravelGuideModal('${stop.id}', '${escapeHtml(stop.name)}')" class="p-3 bg-white space-y-1 cursor-pointer">
-          <div class="flex items-center justify-between">
-            <span class="inline-flex items-center gap-1 text-xs font-bold" style="color: var(--misorairo);">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold tabular-nums" style="color: var(--misorairo);">
               <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
               <span>${record.unlockedAt}</span>
+              <span class="opacity-45">·</span>
+              <span>${stop.km} km</span>
             </span>
           </div>
           <p class="text-xs text-slate-500">${stop.desc}</p>
