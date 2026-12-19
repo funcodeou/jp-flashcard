@@ -288,7 +288,205 @@ function checkTravelMilestones(km) {
   }
 }
 
+// ==================== 外部圖床清單與里程碑圖片輪播 ====================
+let travelImagesManifest = {
+  baseUrl: 'https://img.momistabi.com/jp-travel/',
+  version: '1',
+  stops: {}
+};
+let travelImagesManifestLoaded = false;
+const travelSlideIndexMap = {};
+
+function loadTravelImagesManifest() {
+  if (travelImagesManifestLoaded) return;
+  travelImagesManifestLoaded = true;
+  fetch(`data/travel-images.json?t=${Date.now()}`, { cache: 'no-store' })
+    .then(res => (res.ok ? res.json() : null))
+    .then(data => {
+      if (!data || typeof data !== 'object') return;
+      const baseUrl = typeof data.baseUrl === 'string' ? data.baseUrl.trim() : '';
+      travelImagesManifest = {
+        baseUrl: baseUrl ? (baseUrl.endsWith('/') ? baseUrl : baseUrl + '/') : '',
+        version: data.version ? String(data.version) : '',
+        stops: data.stops && typeof data.stops === 'object' ? data.stops : {}
+      };
+      if (typeof appState !== 'undefined' && appState.travel) {
+        updateTravelUI();
+        const albumModal = document.getElementById('modal-album');
+        if (albumModal && !albumModal.classList.contains('hidden')) {
+          renderMilestonesAlbum();
+        }
+      }
+    })
+    .catch(() => {
+      // 清單讀取失敗時靜默維持內建 SVG 封面
+    });
+}
+
+function getStopImageSlides(stop, customPhotoBase64) {
+  const slides = [{ type: 'svg' }];
+  const stopsMap = travelImagesManifest.stops || {};
+  let remoteList = Array.isArray(stopsMap[stop.id]) ? stopsMap[stop.id] : [];
+  let folderId = stop.id;
+  if (remoteList.length === 0 && stop.id === 'tokyo_goal' && Array.isArray(stopsMap.tokyo_start)) {
+    remoteList = stopsMap.tokyo_start;
+    folderId = 'tokyo_start';
+  }
+  const baseUrl = travelImagesManifest.baseUrl || '';
+  const version = travelImagesManifest.version || '';
+  if (baseUrl && remoteList.length > 0) {
+    remoteList.forEach(fileName => {
+      if (!fileName || typeof fileName !== 'string') return;
+      const hasHash = /-[0-9a-f]{8}\.webp$/i.test(fileName);
+      const query = !hasHash && version ? `?v=${encodeURIComponent(version)}` : '';
+      slides.push({
+        type: 'remote',
+        src: `${baseUrl}${encodeURIComponent(folderId)}/${encodeURIComponent(fileName)}${query}`
+      });
+    });
+  }
+  if (customPhotoBase64) {
+    slides.push({ type: 'custom', src: customPhotoBase64 });
+  }
+  return slides;
+}
+
+function getTravelSlideKey(stopId) {
+  const loop = appState?.travel?.loop || 1;
+  return `${loop}:${stopId}`;
+}
+
+function getTravelSlideIndex(stopId, totalSlides) {
+  const key = getTravelSlideKey(stopId);
+  const raw = Number(travelSlideIndexMap[key]) || 0;
+  if (totalSlides <= 1) return 0;
+  return ((raw % totalSlides) + totalSlides) % totalSlides;
+}
+
+function renderMilestoneCoverContent(stop, customPhotoBase64, options = {}) {
+  const { isCompactThumb = false, showUploadBtn = false, milestoneKey = '' } = options;
+  const slides = getStopImageSlides(stop, customPhotoBase64);
+  const activeIdx = getTravelSlideIndex(stop.id, slides.length);
+  const currentSlide = slides[activeIdx] || { type: 'svg' };
+  const hasMultiple = slides.length > 1;
+  const safeName = typeof escapeHtml === 'function' ? escapeHtml(stop.name) : stop.name;
+
+  let mediaHtml = '';
+  if (currentSlide.type === 'svg') {
+    mediaHtml = generatePostcardSVG(stop, '', true);
+  } else {
+    mediaHtml = `
+      <img src="${currentSlide.src}" alt="${safeName}" loading="lazy"
+        onerror="handleTravelImageError(this, '${stop.id}', true)"
+        class="w-full h-full object-cover select-none">
+    `;
+  }
+
+  const albumOverlayHtml = !isCompactThumb
+    ? `
+      <div class="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-900/55 to-transparent"></div>
+      <div class="pointer-events-none absolute top-2 left-3 right-12 text-[10px] font-bold tracking-wide text-white/95 truncate select-none" style="text-shadow: 0 1px 2px rgba(0,0,0,0.5);">
+        JAPAN MILESTONE • ${stop.km} KM
+      </div>
+      <div class="pointer-events-none absolute bottom-2 left-3 right-20 text-sm font-bold text-white truncate select-none" style="text-shadow: 0 1px 3px rgba(0,0,0,0.65);">
+        ${safeName}
+      </div>
+    `
+    : '';
+
+  const counterHtml = hasMultiple
+    ? `<span class="pointer-events-none absolute top-2 right-2.5 text-[11px] font-bold text-white tabular-nums select-none" style="text-shadow: 0 1px 3px rgba(0,0,0,0.8);">${activeIdx + 1}/${slides.length}</span>`
+    : '';
+
+  const uploadBtnHtml = showUploadBtn
+    ? `
+      <label onclick="event.stopPropagation()" title="替換照片" aria-label="替換照片"
+        class="w-10 h-10 flex items-center justify-center text-white cursor-pointer hover:scale-110 active:scale-95 transition-transform"
+        style="filter: drop-shadow(0 1.5px 3px rgba(0,0,0,0.8));">
+        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+        <input type="file" accept="image/*" class="hidden" onchange="handleCustomPhotoUpload(event, '${milestoneKey}', '${stop.id}')">
+      </label>
+    `
+    : '';
+
+  const guideClickHandler = isCompactThumb
+    ? `event.stopPropagation(); openCurrentStopTravelGuide()`
+    : `event.stopPropagation(); openTravelGuideModal('${stop.id}', '${safeName}')`;
+
+  const guideBtnHtml = `
+    <button type="button" onclick="${guideClickHandler}" title="開啟當地旅遊導覽手冊" aria-label="開啟當地旅遊導覽手冊"
+      class="w-10 h-10 flex items-center justify-center bg-transparent border-0 p-0 text-white cursor-pointer hover:scale-110 active:scale-95 transition-transform"
+      style="filter: drop-shadow(0 1.5px 3px rgba(0,0,0,0.8));">
+      <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+      </svg>
+    </button>
+  `;
+
+  const coverClickAttr = hasMultiple
+    ? `onclick="cycleStopSlide('${stop.id}', event)" title="點擊切換下一張照片"`
+    : '';
+  const cursorClass = hasMultiple ? 'cursor-pointer' : '';
+
+  return `
+    <div ${coverClickAttr} class="w-full h-full relative ${cursorClass}">
+      ${mediaHtml}
+      ${albumOverlayHtml}
+      ${counterHtml}
+      <div class="absolute bottom-1 right-1 flex items-center gap-0.5 z-10">
+        ${uploadBtnHtml}
+        ${guideBtnHtml}
+      </div>
+    </div>
+  `;
+}
+
+function handleTravelImageError(imgEl, stopId, isCompactThumb) {
+  const stop = JAPAN_ROUTE.find(s => s.id === stopId);
+  if (!stop || !imgEl || !imgEl.parentElement) return;
+  imgEl.outerHTML = generatePostcardSVG(stop, '', Boolean(isCompactThumb));
+}
+
+function cycleStopSlide(stopId, event) {
+  if (event) event.stopPropagation();
+  const stop = JAPAN_ROUTE.find(s => s.id === stopId);
+  if (!stop || !appState?.travel) return;
+  const { loop, unlockedMilestones } = appState.travel;
+  const key = `loop${loop}_${stop.id}`;
+  const record = unlockedMilestones[key];
+  const slides = getStopImageSlides(stop, record ? record.customPhoto : '');
+  if (slides.length <= 1) return;
+
+  const slideKey = getTravelSlideKey(stop.id);
+  const currentIdx = getTravelSlideIndex(stop.id, slides.length);
+  travelSlideIndexMap[slideKey] = (currentIdx + 1) % slides.length;
+
+  const albumCover = document.getElementById(`album-cover-${stop.id}`);
+  if (albumCover) {
+    albumCover.innerHTML = renderMilestoneCoverContent(stop, record ? record.customPhoto : '', {
+      isCompactThumb: false,
+      showUploadBtn: true,
+      milestoneKey: key
+    });
+  }
+
+  const currIdx = getCurrentStopIndex(appState.travel.currentKm);
+  const currStop = JAPAN_ROUTE[currIdx];
+  const thumbEl = document.getElementById('current-milestone-thumb');
+  if (thumbEl && currStop && currStop.id === stop.id) {
+    thumbEl.innerHTML = renderMilestoneCoverContent(currStop, record ? record.customPhoto : '', {
+      isCompactThumb: true,
+      showUploadBtn: false
+    });
+  }
+}
+
 function initMapNodes() {
+  loadTravelImagesManifest();
   const routePoints = JAPAN_ROUTE.map(s => `${s.x},${s.y}`).join(' ');
   document.getElementById('map-route-line').setAttribute('points', routePoints);
   const nodesGroup = document.getElementById('map-nodes-group');
@@ -395,7 +593,10 @@ function updateTravelUI() {
   const currKey = `loop${loop}_${currStop.id}`;
   const currRecord = unlockedMilestones[currKey];
   document.getElementById('current-milestone-thumb').innerHTML =
-    generatePostcardSVG(currStop, currRecord ? currRecord.customPhoto : '', true);
+    renderMilestoneCoverContent(currStop, currRecord ? currRecord.customPhoto : '', {
+      isCompactThumb: true,
+      showUploadBtn: false
+    });
   document.getElementById('current-milestone-title').textContent = currStop.name;
 }
 
@@ -419,15 +620,15 @@ function renderMilestonesAlbum() {
       `;
     }
     return `
-      <div onclick="openTravelGuideModal('${stop.id}', '${escapeHtml(stop.name)}')" style="border-color: var(--mizuiro); background-color: var(--bg-tint);" class="border-2 rounded-2xl overflow-hidden shadow-sm cursor-pointer hover:shadow-md hover:border-[#6894c8] transition">
-        <div class="h-36 w-full relative">
-          ${generatePostcardSVG(stop, record.customPhoto, false)}
-          <label onclick="event.stopPropagation()" class="absolute bottom-2 right-2 bg-white/90 hover:bg-white text-xs font-bold px-2.5 py-1 rounded-lg shadow cursor-pointer transition">
-            📷 替換照片
-            <input type="file" accept="image/*" class="hidden" onchange="handleCustomPhotoUpload(event, '${key}')">
-          </label>
+      <div style="border-color: var(--mizuiro); background-color: var(--bg-tint);" class="border-2 rounded-2xl overflow-hidden shadow-sm hover:shadow-md hover:border-[#6894c8] transition">
+        <div id="album-cover-${stop.id}" class="h-36 w-full relative">
+          ${renderMilestoneCoverContent(stop, record.customPhoto, {
+            isCompactThumb: false,
+            showUploadBtn: true,
+            milestoneKey: key
+          })}
         </div>
-        <div class="p-3 bg-white space-y-1">
+        <div onclick="openTravelGuideModal('${stop.id}', '${escapeHtml(stop.name)}')" class="p-3 bg-white space-y-1 cursor-pointer">
           <div class="flex items-center justify-between">
             <span class="inline-flex items-center gap-1 text-xs font-bold" style="color: var(--misorairo);">
               <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -639,7 +840,7 @@ function generatePostcardSVG(stop, customPhotoBase64, isCompactThumb) {
   `;
 
   return `
-    <svg viewBox="0 0 400 160" class="w-full h-full preserve-3d">
+    <svg viewBox="0 0 400 160" preserveAspectRatio="xMidYMid slice" class="w-full h-full block preserve-3d">
       <defs>
         <linearGradient id="grad-${stop.id}-${isCompactThumb ? 't' : 'f'}" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stop-color="${c1}" />
@@ -654,7 +855,7 @@ function generatePostcardSVG(stop, customPhotoBase64, isCompactThumb) {
   `;
 }
 
-function handleCustomPhotoUpload(event, milestoneKey) {
+function handleCustomPhotoUpload(event, milestoneKey, stopId) {
   const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
@@ -671,6 +872,12 @@ function handleCustomPhotoUpload(event, milestoneKey) {
 
       const compressedBase64 = canvas.toDataURL('image/jpeg', 0.65);
       appState.travel.unlockedMilestones[milestoneKey].customPhoto = compressedBase64;
+      const resolvedStopId = stopId || milestoneKey.replace(/^loop\d+_/, '');
+      const stop = JAPAN_ROUTE.find(s => s.id === resolvedStopId);
+      if (stop) {
+        const slides = getStopImageSlides(stop, compressedBase64);
+        travelSlideIndexMap[getTravelSlideKey(stop.id)] = slides.length - 1;
+      }
       updateTravelUI();
       renderMilestonesAlbum();
       callGasPost({ action: 'saveTravel', travel: appState.travel });

@@ -1,0 +1,14 @@
+# 環遊日本照片素材與轉檔輸出（圖片改存 Cloudflare R2，不推入 GitHub Pages）
+raw_travel_images/
+dist_travel_images/
+
+# R2 API 憑證設定檔（嚴禁提交至 Git）
+.env
+.env.r2
+.env.local
+
+# Python 與系統暫存檔
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
