@@ -1,4 +1,8 @@
-// ==================== 當地旅遊導覽手冊（雲端 TXT 逐篇解鎖閱讀模組） ====================
+// ==================== 當地旅遊導覽手冊（Cloudflare R2 直連＋前端快取＋GAS 備援） ====================
+const TRAVEL_GUIDE_R2_BASE = 'https://img.momistabi.com/jp-guides/';
+const travelGuideMemoryCache = {};
+let travelGuideRequestSeq = 0;
+
 let guideState = {
   placeId: 'tokyo_start',
   cityName: '',
@@ -7,6 +11,16 @@ let guideState = {
   langMode: 'zh', // 'zh' | 'ja' | 'bilingual'
   tocOpen: false
 };
+
+async function fetchTravelGuideFromR2(placeId) {
+  const url = `${TRAVEL_GUIDE_R2_BASE}${encodeURIComponent(placeId)}.json`;
+  const res = await fetch(url, { cache: 'default' });
+  if (!res.ok) return null;
+  const data = await res.json();
+  if (Array.isArray(data?.articles)) return data.articles;
+  if (Array.isArray(data)) return data;
+  return null;
+}
 
 function parseTravelGuideTxt(rawText, targetPlaceId) {
   const text = String(rawText || '').replace(/\r\n/g, '\n');
@@ -73,37 +87,65 @@ async function openTravelGuideModal(placeId, cityName) {
     ? JAPAN_ROUTE.find(s => s.id === placeId)
     : null;
 
+  const reqSeq = ++travelGuideRequestSeq;
   guideState.placeId = placeId;
   guideState.cityName = cityName || (stopObj ? stopObj.name : placeId);
   guideState.currentIndex = 0;
   guideState.tocOpen = false;
 
   document.getElementById('guide-city-title').textContent = guideState.cityName;
-  document.getElementById('guide-article-title').textContent = '載入中...';
-  document.getElementById('guide-sentences-container').innerHTML = '';
   document.getElementById('guide-toc-list').classList.add('hidden');
   document.getElementById('guide-toc-chevron').textContent = '▾';
 
-  openModal('modal-travel-guide');
+  let rawArticles = Array.isArray(travelGuideMemoryCache[placeId])
+    ? travelGuideMemoryCache[placeId]
+    : null;
 
-  let rawArticles = [];
-  if (typeof GAS_URL !== 'undefined' && GAS_URL) {
-    setLoading(true);
+  if (!rawArticles) {
+    document.getElementById('guide-article-title').textContent = '載入中...';
+    document.getElementById('guide-sentences-container').innerHTML = '';
+    openModal('modal-travel-guide');
+
+    // 1. 優先從 Cloudflare R2 靜態 CDN 直接讀取（秒開）
     try {
-      const res = await callGasGet({ action: 'getTravelGuide', placeId });
-      if (Array.isArray(res?.articles)) {
-        rawArticles = res.articles;
-      } else if (typeof res?.rawText === 'string') {
-        rawArticles = parseTravelGuideTxt(res.rawText, placeId);
-      } else if (typeof res === 'string') {
-        rawArticles = parseTravelGuideTxt(res, placeId);
+      const r2Articles = await fetchTravelGuideFromR2(placeId);
+      if (Array.isArray(r2Articles) && r2Articles.length > 0) {
+        rawArticles = r2Articles;
       }
     } catch (err) {
-      console.warn('雲端導覽手冊尚未設定或讀取失敗，使用預設顯示:', err.message);
-    } finally {
-      setLoading(false);
+      console.warn('R2 導覽手冊讀取失敗，改以備援來源嘗試:', err.message);
     }
+
+    // 2. 若 R2 尚未上傳該站點，自動退回原本 GAS（Google Drive）讀取
+    if (!rawArticles && typeof GAS_URL !== 'undefined' && GAS_URL) {
+      setLoading(true);
+      try {
+        const res = await callGasGet({ action: 'getTravelGuide', placeId });
+        if (Array.isArray(res?.articles)) {
+          rawArticles = res.articles;
+        } else if (typeof res?.rawText === 'string') {
+          rawArticles = parseTravelGuideTxt(res.rawText, placeId);
+        } else if (typeof res === 'string') {
+          rawArticles = parseTravelGuideTxt(res, placeId);
+        }
+      } catch (err) {
+        console.warn('雲端導覽手冊尚未設定或讀取失敗，使用預設顯示:', err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    if (Array.isArray(rawArticles) && rawArticles.length > 0) {
+      travelGuideMemoryCache[placeId] = rawArticles;
+    } else {
+      rawArticles = [];
+    }
+  } else {
+    openModal('modal-travel-guide');
   }
+
+  // 避免快速切換站點時舊請求覆蓋新畫面
+  if (reqSeq !== travelGuideRequestSeq) return;
 
   const maxUnlockedByPass = (typeof getUnlockedArticleCountForPlace === 'function')
     ? getUnlockedArticleCountForPlace(placeId)
