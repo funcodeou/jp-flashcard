@@ -2,5 +2,256 @@
   "baseUrl": "https://img.momistabi.com/jp-travel/",
   "version": "1",
   "updatedAt": "2026-12-19",
-  "stops": {}
+  "stops": {
+    "tokyo_start": [
+      "01-a1acfa7a.webp",
+      "02-b7e056be.webp",
+      "03-ca4c3811.webp"
+    ],
+    "chiba": [
+      "01-26c8b076.webp",
+      "02-32724747.webp",
+      "03-fc49d35f.webp"
+    ],
+    "ibaraki": [
+      "01-0f0c3efe.webp",
+      "02-549cf012.webp",
+      "03-ff0d9dbb.webp"
+    ],
+    "tochigi": [
+      "01-037da762.webp",
+      "02-fb19cab4.webp",
+      "03-e28231ca.webp"
+    ],
+    "fukushima": [
+      "01-ea0a250c.webp",
+      "02-dda589e0.webp",
+      "03-d5193128.webp"
+    ],
+    "miyagi": [
+      "01-dfe6cf90.webp",
+      "02-ba9b6318.webp",
+      "03-abaa414c.webp"
+    ],
+    "iwate": [
+      "01-ae3cab93.webp",
+      "02-2e16bcdf.webp",
+      "03-5be58dae.webp"
+    ],
+    "aomori": [
+      "01-51072630.webp",
+      "02-9016cbaa.webp",
+      "03-648bfe20.webp"
+    ],
+    "hokkaido": [
+      "01-19bd40d8.webp",
+      "02-d6728c24.webp",
+      "03-389b5afa.webp"
+    ],
+    "akita": [
+      "01-e1b7b6b6.webp",
+      "02-4044518c.webp",
+      "03-0f080614.webp"
+    ],
+    "yamagata": [
+      "01-27be01c8.webp",
+      "02-8ee1d090.webp",
+      "03-0f112ede.webp"
+    ],
+    "niigata": [
+      "01-fd1458c1.webp",
+      "02-e6be8533.webp",
+      "03-03351f2a.webp"
+    ],
+    "gunma": [
+      "01-a8d8f122.webp",
+      "02-95f7474a.webp",
+      "03-eac21e1e.webp"
+    ],
+    "saitama": [
+      "01-c7512149.webp",
+      "02-21a76f81.webp",
+      "03-e13744c2.webp"
+    ],
+    "yamanashi": [
+      "01-4fef38db.webp",
+      "02-47c8ca12.webp",
+      "03-7077e074.webp"
+    ],
+    "nagano": [
+      "01-d2d3aba7.webp",
+      "02-591fd3a6.webp",
+      "03-31813576.webp"
+    ],
+    "toyama": [
+      "01-a247465e.webp",
+      "02-c598dadc.webp",
+      "03-8edb35dd.webp"
+    ],
+    "ishikawa": [
+      "01-8651a307.webp",
+      "02-d542d62b.webp",
+      "03-a50e9837.webp"
+    ],
+    "gifu": [
+      "01-7f9418d0.webp",
+      "02-9d3712da.webp",
+      "03-64d0f055.webp"
+    ],
+    "fukui": [
+      "01-19960b9b.webp",
+      "02-351f2181.webp",
+      "03-0c1e45c6.webp"
+    ],
+    "shiga": [
+      "01-dcc27f70.webp",
+      "02-59ca06d9.webp",
+      "03-d9c3fd15.webp"
+    ],
+    "kyoto": [
+      "01-dc408c2f.webp",
+      "02-598ab852.webp",
+      "03-7fcdf5ed.webp"
+    ],
+    "hyogo_north": [
+      "01-b3867f0a.webp",
+      "02-78349236.webp",
+      "03-90b815c1.webp"
+    ],
+    "tottori": [
+      "01-45a1ea2a.webp",
+      "02-037d9e6c.webp",
+      "03-69d958ad.webp"
+    ],
+    "shimane": [
+      "01-67b1053c.webp",
+      "02-ff2e3952.webp",
+      "03-04121c76.webp"
+    ],
+    "yamaguchi": [
+      "01-a6ac1c9f.webp",
+      "02-bf75e30e.webp",
+      "03-2b845693.webp"
+    ],
+    "fukuoka": [
+      "01-82f6402c.webp",
+      "02-6f4afeac.webp",
+      "03-3f5893af.webp"
+    ],
+    "saga": [
+      "01-da98bf1d.webp",
+      "02-556d2604.webp",
+      "03-a0914d18.webp"
+    ],
+    "nagasaki": [
+      "01-bddabccd.webp",
+      "02-85f9a61d.webp",
+      "03-a427da60.webp"
+    ],
+    "kumamoto": [
+      "01-66999a93.webp",
+      "02-25601950.webp",
+      "03-726e60aa.webp"
+    ],
+    "kagoshima": [
+      "01-e51e6d8f.webp",
+      "02-669c1b3b.webp",
+      "03-b5497831.webp"
+    ],
+    "okinawa": [
+      "01-3db87f4c.webp",
+      "02-96f144d9.webp",
+      "03-ccca5406.webp"
+    ],
+    "miyazaki": [
+      "01-63130572.webp",
+      "02-5682ca12.webp",
+      "03-c1bcbe34.webp"
+    ],
+    "oita": [
+      "01-8b654151.webp",
+      "02-5610e8cd.webp",
+      "03-2c248679.webp"
+    ],
+    "hiroshima": [
+      "01-a8dbeb5b.webp",
+      "02-fbbf83bb.webp",
+      "03-7c2d2889.webp"
+    ],
+    "okayama": [
+      "01-aee46820.webp",
+      "02-3de0a426.webp",
+      "03-50646796.webp"
+    ],
+    "kagawa": [
+      "01-8e75fced.webp",
+      "02-15336fb1.webp",
+      "03-fedd4123.webp"
+    ],
+    "ehime": [
+      "01-f0f2e07a.webp",
+      "02-3b599658.webp",
+      "03-52545c86.webp"
+    ],
+    "kochi": [
+      "01-4a5f32f6.webp",
+      "02-0767424d.webp",
+      "03-dd7a9666.webp"
+    ],
+    "tokushima": [
+      "01-2ab9a209.webp",
+      "02-3db96a6e.webp",
+      "03-c5a0afa1.webp"
+    ],
+    "wakayama": [
+      "01-bd427ea0.webp",
+      "02-3301e19c.webp",
+      "03-aa82c778.webp"
+    ],
+    "nara": [
+      "01-9ec78a3a.webp",
+      "02-d6fd9535.webp",
+      "03-b3f09a0e.webp"
+    ],
+    "mie": [
+      "01-1d12d0ed.webp",
+      "02-cd3ce574.webp",
+      "03-9a60af05.webp"
+    ],
+    "osaka": [
+      "01-06bd1df0.webp",
+      "02-c469f20b.webp",
+      "03-5e0c2010.webp"
+    ],
+    "hyogo_south": [
+      "01-9109192a.webp",
+      "02-cf8c7899.webp",
+      "03-45784f30.webp"
+    ],
+    "izu": [
+      "01-2fb9d736.webp",
+      "02-ef51e327.webp",
+      "03-ce29c7cf.webp"
+    ],
+    "aichi": [
+      "01-4e3c1f39.webp",
+      "02-3366eb73.webp",
+      "03-4fca54a3.webp"
+    ],
+    "shizuoka": [
+      "01-18797129.webp",
+      "02-9b802099.webp",
+      "03-7a3ff1b8.webp"
+    ],
+    "kanagawa": [
+      "01-6413f7d7.webp",
+      "02-ebe56d53.webp",
+      "03-d9acee33.webp"
+    ],
+    "tokyo_goal": [
+      "01-9d2254fa.webp",
+      "02-33e3218a.webp",
+      "03-e2f3ec84.webp"
+    ]
+  }
 }
