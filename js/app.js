@@ -1,4 +1,40 @@
 let GAS_URL = localStorage.getItem('jp_flashcard_gas_url') || '';
+let CF_API_URL = localStorage.getItem('jp_flashcard_cf_api_url') || 'https://api.momistabi.com';
+let CF_API_TOKEN = localStorage.getItem('jp_flashcard_cf_token') || '';
+
+function isCloudflareEnabled() {
+  return Boolean(CF_API_URL && CF_API_TOKEN);
+}
+
+function hasAnyBackendConfigured() {
+  return isCloudflareEnabled() || Boolean(GAS_URL);
+}
+
+function absorbHashSyncConfig() {
+  const hash = window.location.hash || '';
+  if (!hash || !hash.includes('cf_token=')) return;
+  try {
+    const params = new URLSearchParams(hash.slice(1));
+    const api = (params.get('cf_api') || '').trim().replace(/\/$/, '');
+    const token = (params.get('cf_token') || '').trim();
+    const gas = (params.get('gas') || '').trim();
+    if (api) {
+      CF_API_URL = api;
+      localStorage.setItem('jp_flashcard_cf_api_url', CF_API_URL);
+    }
+    if (token) {
+      CF_API_TOKEN = token;
+      localStorage.setItem('jp_flashcard_cf_token', CF_API_TOKEN);
+    }
+    if (gas) {
+      GAS_URL = gas;
+      localStorage.setItem('jp_flashcard_gas_url', GAS_URL);
+    }
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  } catch {
+    // 忽略格式錯誤的 hash
+  }
+}
 let appState = {
   configs: [],
   progress: {},
@@ -35,12 +71,13 @@ let currentStudy = {
 };
 
 window.addEventListener('DOMContentLoaded', () => {
+  absorbHashSyncConfig();
   applyCardTheme('front', frontThemeId);
   applyCardTheme('back', backThemeId);
   initMapNodes();
   renderMoominCharacterGrid();
   selectAssistMode('warmup');
-  if (!GAS_URL) {
+  if (!hasAnyBackendConfigured()) {
     openApiModal();
   } else {
     fetchInitData();
@@ -78,16 +115,93 @@ function selectAssistMode(mode) {
   });
 }
 
-async function callGasGet(params) {
+async function callDirectGasGet(params) {
   if (!GAS_URL) throw new Error('尚未設定 GAS 網址');
   const query = new URLSearchParams(params).toString();
   const res = await fetch(`${GAS_URL}?${query}`);
   const json = await res.json();
-  if (json.status !== 'success') throw new Error(json.message || 'API 錯誤');
+  if (json.status !== 'success') throw new Error(json.message || 'GAS API 錯誤');
   return json.data;
 }
 
+async function callCloudflareGet(params) {
+  const base = CF_API_URL.replace(/\/$/, '');
+  const query = new URLSearchParams(params).toString();
+  const res = await fetch(`${base}/api?${query}`, {
+    headers: { Authorization: `Bearer ${CF_API_TOKEN}` }
+  });
+  const json = await res.json();
+  if (json.status !== 'success') throw new Error(json.message || 'Cloudflare API 錯誤');
+  return json.data;
+}
+
+async function callCloudflarePost(payload) {
+  const base = CF_API_URL.replace(/\/$/, '');
+  const res = await fetch(`${base}/api`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${CF_API_TOKEN}`
+    },
+    body: JSON.stringify(payload)
+  });
+  const json = await res.json();
+  if (json.status !== 'success') throw new Error(json.message || 'Cloudflare 寫入錯誤');
+  return json.data;
+}
+
+function getCacheKeyForGet(params) {
+  if (!params || !params.action) return null;
+  if (params.action === 'getCards' && params.sheetName) return `cards:${params.sheetName}`;
+  if ((params.action === 'getTextCards' || params.action === 'getArticleLibrary') && params.folderId) {
+    return `textFolder:${params.folderId}`;
+  }
+  if (params.action === 'getSheets') return 'sheets';
+  if (params.action === 'getTextSubfolders') return 'textSubfolders';
+  return null;
+}
+
+async function callGasGet(params) {
+  const cacheKey = getCacheKeyForGet(params);
+  if (isCloudflareEnabled()) {
+    try {
+      const data = await callCloudflareGet(params);
+      if (cacheKey && typeof localCacheSet === 'function') {
+        localCacheSet(cacheKey, data);
+      }
+      return data;
+    } catch (cfErr) {
+      // 若 R2 尚未發布該工作表且有設定 GAS 備援，自動退回 GAS 並順手快取
+      if (GAS_URL && (params.action === 'getCards' || params.action === 'getSheets' || params.action === 'getTextSubfolders' || params.action === 'getTextCards' || params.action === 'getArticleLibrary')) {
+        const fallbackData = await callDirectGasGet(params);
+        if (cacheKey && typeof localCacheSet === 'function') localCacheSet(cacheKey, fallbackData);
+        return fallbackData;
+      }
+      if (cacheKey && typeof localCacheGet === 'function') {
+        const cached = await localCacheGet(cacheKey);
+        if (cached) return cached;
+      }
+      throw cfErr;
+    }
+  }
+  const data = await callDirectGasGet(params);
+  if (cacheKey && typeof localCacheSet === 'function') localCacheSet(cacheKey, data);
+  return data;
+}
+
 async function callGasPost(payload) {
+  if (isCloudflareEnabled()) {
+    const data = await callCloudflarePost(payload);
+    if (typeof localCacheSet === 'function') {
+      localCacheSet('initData', {
+        configs: appState.configs,
+        progress: appState.progress,
+        revisions: appState.revisions,
+        travel: appState.travel
+      });
+    }
+    return data;
+  }
   if (!GAS_URL) throw new Error('尚未設定 GAS 網址');
   const res = await fetch(GAS_URL, {
     method: 'POST',
@@ -99,23 +213,45 @@ async function callGasPost(payload) {
   return json.data;
 }
 
+function applyInitDataToState(data) {
+  if (!data || typeof data !== 'object') return;
+  appState.configs = data.configs || [];
+  appState.progress = data.progress || {};
+  appState.revisions = data.revisions || [];
+  if (data.travel) appState.travel = { ...appState.travel, ...data.travel };
+  renderHomeTopics();
+  updateRevisionBadge();
+  updateTravelUI();
+}
+
 async function fetchInitData() {
-  setLoading(true);
+  // 1. 先從本機 IndexedDB 瞬開上次快取（< 50ms）
+  let hadCached = false;
+  if (typeof localCacheGet === 'function') {
+    const cached = await localCacheGet('initData');
+    if (cached && typeof cached === 'object') {
+      applyInitDataToState(cached);
+      hadCached = true;
+    }
+  }
+
+  if (!hadCached) setLoading(true);
   try {
     const data = await callGasGet({ action: 'getInitData' });
-    appState.configs = data.configs || [];
-    appState.progress = data.progress || {};
-    appState.revisions = data.revisions || [];
-    if (data.travel) appState.travel = { ...appState.travel, ...data.travel };
-    renderHomeTopics();
-    updateRevisionBadge();
-    updateTravelUI();
+    applyInitDataToState(data);
+    if (typeof localCacheSet === 'function') {
+      localCacheSet('initData', data);
+    }
     if (!appState.travel.character) {
       openCharacterModal();
     }
   } catch (err) {
-    alert('讀取試算表失敗，請確認 GAS 部署網址與權限：\n' + err.message);
-    openApiModal();
+    if (!hadCached) {
+      alert('連線雲端資料庫失敗，請確認 API 網址與金鑰：\n' + err.message);
+      openApiModal();
+    } else {
+      console.warn('背景同步失敗，目前顯示本機快取資料:', err.message);
+    }
   } finally {
     setLoading(false);
   }
@@ -136,21 +272,151 @@ function switchView(viewName) {
 function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
+function setSyncStatusMsg(text, isError = false) {
+  const el = document.getElementById('sync-status-msg');
+  if (!el) return;
+  if (!text) {
+    el.classList.add('hidden');
+    return;
+  }
+  el.textContent = text;
+  el.style.color = isError ? '#b91c1c' : 'var(--ink-deep)';
+  el.classList.remove('hidden');
+}
+
 function openApiModal() {
-  document.getElementById('input-gas-url').value = GAS_URL;
+  const cfUrlEl = document.getElementById('input-cf-api-url');
+  const cfTokenEl = document.getElementById('input-cf-api-token');
+  const gasEl = document.getElementById('input-gas-url');
+  if (cfUrlEl) cfUrlEl.value = CF_API_URL || 'https://api.momistabi.com';
+  if (cfTokenEl) cfTokenEl.value = CF_API_TOKEN || '';
+  if (gasEl) gasEl.value = GAS_URL || '';
+  setSyncStatusMsg('');
   openModal('modal-api');
 }
 
+function persistModalApiInputs() {
+  const cfUrl = (document.getElementById('input-cf-api-url')?.value || '').trim().replace(/\/$/, '');
+  const cfToken = (document.getElementById('input-cf-api-token')?.value || '').trim();
+  const gasUrl = (document.getElementById('input-gas-url')?.value || '').trim();
+  CF_API_URL = cfUrl || 'https://api.momistabi.com';
+  CF_API_TOKEN = cfToken;
+  GAS_URL = gasUrl;
+  localStorage.setItem('jp_flashcard_cf_api_url', CF_API_URL);
+  localStorage.setItem('jp_flashcard_cf_token', CF_API_TOKEN);
+  localStorage.setItem('jp_flashcard_gas_url', GAS_URL);
+}
+
 function saveGasUrl() {
-  const url = document.getElementById('input-gas-url').value.trim();
-  if (!url.startsWith('https://script.google.com/')) {
-    alert('請輸入正確的 Google Apps Script 網頁應用程式網址！');
+  persistModalApiInputs();
+  if (!hasAnyBackendConfigured()) {
+    alert('請輸入 Cloudflare API 金鑰，或填寫 Google Apps Script 網址！');
     return;
   }
-  GAS_URL = url;
-  localStorage.setItem('jp_flashcard_gas_url', GAS_URL);
   closeModal('modal-api');
   fetchInitData();
+}
+
+async function migrateGasRecordsToCloudflare() {
+  persistModalApiInputs();
+  if (!isCloudflareEnabled()) return alert('請先填入 Cloudflare API 網址與個人同步金鑰！');
+  if (!GAS_URL) return alert('請先填入原本的 Google Apps Script 網址才能讀取舊紀錄！');
+
+  setSyncStatusMsg('正在從 Google 試算表讀取既有紀錄並匯入 Cloudflare D1...');
+  setLoading(true);
+  try {
+    const legacy = await callDirectGasGet({ action: 'getInitData' });
+    const res = await callCloudflarePost({ action: 'importInitData', data: legacy });
+    setSyncStatusMsg(
+      `匯入完成！主題 ${res.importedConfigs} 個、刷卡紀錄 ${res.importedProgress} 筆、修訂 ${res.importedRevisions} 筆。`
+    );
+    await fetchInitData();
+  } catch (err) {
+    setSyncStatusMsg('匯入失敗：' + err.message, true);
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function syncGasContentToCloudflare() {
+  persistModalApiInputs();
+  if (!isCloudflareEnabled()) return alert('請先填入 Cloudflare API 網址與個人同步金鑰！');
+  if (!GAS_URL) return alert('請先填入 Google Apps Script 網址才能讀取 Google Sheet 題庫！');
+
+  setSyncStatusMsg('正在讀取 Google Sheet 工作表與文本清單...');
+  setLoading(true);
+  try {
+    const sheetNames = await callDirectGasGet({ action: 'getSheets' });
+    const sheetsPayload = [];
+    for (let i = 0; i < sheetNames.length; i++) {
+      const name = sheetNames[i];
+      setSyncStatusMsg(`正在同步工作表 (${i + 1}/${sheetNames.length})：${name}`);
+      const cardData = await callDirectGasGet({ action: 'getCards', sheetName: name });
+      sheetsPayload.push({
+        sheetName: name,
+        headers: cardData.headers || [],
+        cards: cardData.cards || []
+      });
+    }
+
+    let textSubfolders = [];
+    const textFoldersPayload = [];
+    try {
+      const folders = await callDirectGasGet({ action: 'getTextSubfolders' });
+      if (Array.isArray(folders)) {
+        textSubfolders = folders;
+        for (let i = 0; i < folders.length; i++) {
+          const f = folders[i];
+          setSyncStatusMsg(`正在同步文章資料夾 (${i + 1}/${folders.length})：${f.name || f.id}`);
+          const [libRes, cardsRes] = await Promise.all([
+            callDirectGasGet({ action: 'getArticleLibrary', folderId: f.id }).catch(() => ({ articles: [] })),
+            callDirectGasGet({ action: 'getTextCards', folderId: f.id }).catch(() => ({ cards: [] }))
+          ]);
+          textFoldersPayload.push({
+            folderId: f.id,
+            articles: libRes.articles || [],
+            cards: cardsRes.cards || []
+          });
+        }
+      }
+    } catch {
+      // 若尚未設定文章資料夾則略過
+    }
+
+    setSyncStatusMsg('正在寫入 Cloudflare R2 全球快取...');
+    const pubRes = await callCloudflarePost({
+      action: 'publishContent',
+      sheetNames,
+      sheets: sheetsPayload,
+      textSubfolders,
+      textFolders: textFoldersPayload
+    });
+
+    if (typeof localCacheClear === 'function') await localCacheClear();
+    setSyncStatusMsg(
+      `同步完成！已發布 ${pubRes.publishedSheets} 張工作表、${pubRes.publishedTexts} 個文章資料夾至 R2。`
+    );
+  } catch (err) {
+    setSyncStatusMsg('同步失敗：' + err.message, true);
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function copyCrossDeviceLink() {
+  persistModalApiInputs();
+  if (!isCloudflareEnabled()) return alert('請先填入 Cloudflare API 網址與個人同步金鑰！');
+  const params = new URLSearchParams();
+  params.set('cf_api', CF_API_URL);
+  params.set('cf_token', CF_API_TOKEN);
+  if (GAS_URL) params.set('gas', GAS_URL);
+  const link = `${window.location.origin}${window.location.pathname}#${params.toString()}`;
+  try {
+    await navigator.clipboard.writeText(link);
+    setSyncStatusMsg('已複製跨裝置設定連結！貼到手機瀏覽器開啟即可自動完成綁定。');
+  } catch {
+    prompt('請手動複製以下跨裝置設定連結：', link);
+  }
 }
 
 function updateRevisionBadge() {
@@ -259,7 +525,7 @@ let cachedArticleLibrary = [];
 let editingTextTopicId = null;
 
 function openAddTopicModal() {
-  if (!GAS_URL) return openApiModal();
+  if (!hasAnyBackendConfigured()) return openApiModal();
   openModal('modal-topic-type');
 }
 
