@@ -48,15 +48,21 @@ description: jp-flashcard 前端架構、全域狀態、GAS API 與學習引擎�
   - 調整提示／遮罩動畫或 UI 時，**禁止改動 `calculateScoreDelta()`** 與「只要按過燈泡就不計入答對／答錯／練習紀錄」的計分規則。
   - 換卡、重答、翻面或交卷時，**必須呼叫 `clearBlindRevealTimer()`** 清理盲測閃現計時器，避免殘留計時器覆寫新卡片文字。
 
-## GAS API、Schema 限制與錯誤處理
+## GAS API、後端契約與錯誤處理
 
-- **後端 `Code.gs` 表頭欄位固定**：`saveConfig` / `updateConfig` 只會寫入既有的 `Configs` 工作表欄位，前端多傳的新欄位會被 GAS 靜默略過。
-  - 新增輕量前端設定（例如 `topicQuestionHints`、`topicFilters`、`topicProgress`）時，優先存於 `appState.travel` 並透過 `callGasPost({ action: 'saveTravel', travel: appState.travel })` 持久化。
-  - 若新設定需要後端篩選或超過輕量偏好範疇，修改前務必先與使用者確認是否同步修改 `Code.gs`。
-- 呼叫 GAS 統一使用 `callGasGet(params)` 與 `callGasPost(payload)`：
-  - `callGasPost` 必須維持 `headers: { 'Content-Type': 'text/plain;charset=utf-8' }`，避免觸發 GAS 不支援的 CORS preflight。
-  - API 請求期間以 `setLoading(true)` / `finally { setLoading(false); }` 成對管理進度條。
-- 不要在 `js/` 中硬編碼個人的 GAS 部署網址。
+- **系統工作表固定 Schema（`Code.gs`）**：
+  - `_App_Config`：`Topic_ID, Topic_Name, Sheet_Name, Question_Col, Hint_Cols_JSON, Answer_Cols_JSON, Created_At`。`saveConfig` / `updateConfig` 只讀寫固定欄位，前端多傳的新欄位會被靜默略過；讀取時所有 `_JSON` 結尾欄位會自動 `JSON.parse`。
+  - `_App_Progress`：`Card_ID, Practice_Count, Correct_Count, Wrong_Count, Bulb_Count, Last_Practiced`（`recordBulb` 只加 `Bulb_Count`，不動練習／對錯次數）。
+  - `_App_Travel`：整包 `appState.travel` 以 JSON 存在單一儲存格 `A2`（`saveTravel` 整包覆寫）。新增輕量前端設定（如 `topicQuestionHints`、`topicFilters`、`topicProgress`）優先放這裡，但須留意 Google Sheets **單格 50,000 字元上限**；若超過輕量偏好或需後端篩選，應先確認是否同步改 `Code.gs`。
+  - `_App_Revisions`：`Rev_ID, Card_ID, Sheet_Name, Row_Index, Col_B_Data, Flagged_At`（依 `Sheet_Name + Row_Index` 去重更新）。
+- **常用 `action` 契約**：
+  - `GET`：`getInitData`、`getSheets`、`getCards`（缺 ID 時會自動於 A 欄補寫 `CARD_XXXXXXXX`）、`getTextSubfolders`、`getArticleLibrary`、`syncArticles`、`getTextCards`（虛擬卡 ID 為 `<ArticleID>:J<000>`）、`getTravelGuide`（R2 失敗備援；支援 `force=true` 繞過 6 小時 `CacheService`）。
+  - `POST`：`saveConfig`、`updateConfig`、`deleteConfigs`、`updateProgress`、`recordBulb`、`clearProgress`、`saveTravel`、`addRevision`、`deleteRevisions`。
+- **文本 `.txt` 後端嚴格驗證**：`@article: <ID>`（僅限 `[A-Za-z0-9_-]+` 且同資料夾不可重複）至 `@end`；`j<N>_` 與 `c<N>_` 必成對；單句最多一組非空 `[...]`；知識點 `p<N>.<M>_<標題>`（支援 `&` 串聯）必須對應存在的 `j<N>`。任何錯誤會中止載入該篇並回傳 `errors`。
+- **請求規範**：
+  - 統一使用 `callGasGet(params)` 與 `callGasPost(payload)`；`callGasPost` 必須維持 `headers: { 'Content-Type': 'text/plain;charset=utf-8' }` 以避開 GAS 不支援的 CORS preflight。
+  - 請求期間以 `setLoading(true)` / `finally { setLoading(false); }` 成對管理進度條。
+- 嚴禁在 repo 內硬編碼個人 GAS 部署網址或 Google Drive 資料夾 ID。
 
 ## 變更檢查清單
 
