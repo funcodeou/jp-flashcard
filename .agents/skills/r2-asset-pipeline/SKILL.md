@@ -13,6 +13,10 @@ description: jp-flashcard 環遊日本景點照片、導覽手冊 .txt 轉檔與
 | :--- | :--- | :--- | :--- | :--- |
 | 景點照片 | `raw_travel_images/<stop_id>/` | `dist_travel_images/<stop_id>/` | `https://img.momistabi.com/jp-travel/<stop_id>/<file>.webp` | 讀入 Git 版控內的 `data/travel-images.json` |
 | 導覽手冊 | `raw_travel_guides/*.txt` | `dist_travel_guides/<placeId>.json` | `https://img.momistabi.com/jp-guides/<placeId>.json` | `js/travel-guide.js` 直連 R2，失敗才退回 GAS |
+| 題庫與文本快取 | Google Sheets / Drive | 由 Worker `publishContent` 寫入 | `jp-data/sheets/*`、`jp-data/texts/*`、`jp-data/manifest.json` | 由 `api.momistabi.com` 驗證後讀取並存 IndexedDB |
+| 自訂里程碑照片 | 使用者於 App 上傳 | 由 Worker `saveTravel` 轉存 | `https://img.momistabi.com/user-photos/<milestoneKey>.<ext>` | 由 D1 `travel_milestones` 記錄公開網址直連 |
+
+> 注意：`jp-data/` 與 `user-photos/` 由線上 Worker 自動管理，執行本機 `--delete` 同步腳本時務必維持各自的 `jp-travel` / `jp-guides` 前綴，切勿清空整個 Bucket。
 
 站點 ID 清單（共 50 站）的唯一來源是 `data/japan-travel.js` 內的 `JAPAN_ROUTE`。
 
