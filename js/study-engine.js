@@ -707,6 +707,7 @@ function startStudySession() {
     c._maskEntries = null;
     c._maskRevealOrder = null;
     c._assistMaskStage = 0;
+    c._blindBulbStage = 0;
   });
   currentStudy.queue = list;
   currentStudy.currentIndex = 0;
@@ -1191,15 +1192,30 @@ function revealAndFillFrontAnswer(event) {
   }
 
   if (mode === 'blind' && card._sourceType !== 'text') {
-    // 單詞／文法盲測挑戰：按提示一次顯示填空欄以外所有詞彙，維持 5 秒後消失（重複點擊重新起算 5 秒；計分維持不變）
-    clearBlindRevealTimer();
-    updateNonTextClozeMaskDisplay(card, getRevealedSetForRatio(card, 1.0));
-    blindRevealTimer = setTimeout(() => {
-      if (!currentStudy.isAnswered && currentStudy.queue[currentStudy.currentIndex] === card) {
-        updateNonTextClozeMaskDisplay(card, new Set());
+    // 單詞／文法盲測挑戰：第 1 次按提示→顯示填空欄以外句子 1 秒後消失；第 2 次按提示→只貼上填空欄答案（後續點擊維持已填入答案不變；計分維持不變）
+    const bStage = Number(card._blindBulbStage) || 0;
+    if (bStage === 0) {
+      card._blindBulbStage = 1;
+      clearBlindRevealTimer();
+      updateNonTextClozeMaskDisplay(card, getRevealedSetForRatio(card, 1.0));
+      blindRevealTimer = setTimeout(() => {
+        if (!currentStudy.isAnswered && currentStudy.queue[currentStudy.currentIndex] === card) {
+          updateNonTextClozeMaskDisplay(card, new Set());
+        }
+        blindRevealTimer = null;
+      }, 1000);
+    } else if (bStage === 1) {
+      clearBlindRevealTimer();
+      updateNonTextClozeMaskDisplay(card, new Set());
+      card._blindBulbStage = 2;
+      if (inputEl) {
+        inputEl.value = card._answer;
       }
-      blindRevealTimer = null;
-    }, 5000);
+    } else {
+      if (inputEl && !inputEl.value) {
+        inputEl.value = card._answer;
+      }
+    }
     return;
   }
 
