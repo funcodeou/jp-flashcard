@@ -94,8 +94,6 @@ async function openTravelGuideModal(placeId, cityName) {
   guideState.tocOpen = false;
 
   document.getElementById('guide-city-title').textContent = guideState.cityName;
-  document.getElementById('guide-toc-list').classList.add('hidden');
-  document.getElementById('guide-toc-chevron').textContent = '▾';
 
   let rawArticles = Array.isArray(travelGuideMemoryCache[placeId])
     ? travelGuideMemoryCache[placeId]
@@ -183,14 +181,32 @@ function returnToAlbumFromGuide() {
   openModal('modal-album');
 }
 
-function toggleGuideToc() {
-  guideState.tocOpen = !guideState.tocOpen;
+function cycleGuideArticle() {
+  const unlockedIndices = guideState.articles
+    .map((art, idx) => (art && art.unlocked ? idx : -1))
+    .filter(idx => idx >= 0);
+  if (unlockedIndices.length <= 1) return;
+  const pos = unlockedIndices.indexOf(guideState.currentIndex);
+  const nextIdx = unlockedIndices[(pos + 1) % unlockedIndices.length];
+  guideState.currentIndex = nextIdx;
+  renderTravelGuideModal();
+  const bodyEl = document.getElementById('guide-reading-body');
+  if (bodyEl) bodyEl.scrollTop = 0;
+}
+
+function cycleGuideLangMode() {
+  const order = ['zh', 'ja', 'bilingual'];
+  const curPos = order.indexOf(guideState.langMode);
+  guideState.langMode = order[(curPos + 1) % order.length];
   renderTravelGuideModal();
 }
 
+function toggleGuideToc() {
+  cycleGuideArticle();
+}
+
 function handleGuideSingleLangToggle() {
-  guideState.langMode = (guideState.langMode === 'zh') ? 'ja' : 'zh';
-  renderTravelGuideModal();
+  cycleGuideLangMode();
 }
 
 function setGuideLangMode(mode) {
@@ -215,49 +231,28 @@ function getGuideArticleTitleText(art, mode) {
 function renderTravelGuideModal() {
   document.getElementById('guide-city-title').textContent = guideState.cityName;
 
-  const btnSingle = document.getElementById('btn-guide-lang-single');
-  const btnBi     = document.getElementById('btn-guide-lang-bilingual');
-  btnSingle.textContent = (guideState.langMode === 'ja') ? '日文' : '中文';
-
-  if (guideState.langMode === 'zh' || guideState.langMode === 'ja') {
-    btnSingle.style.backgroundColor = 'var(--misorairo)';
-    btnSingle.style.color = '#ffffff';
-    btnBi.style.backgroundColor = '#ffffff';
-    btnBi.style.color = 'var(--ink-deep)';
-  } else {
-    btnSingle.style.backgroundColor = '#ffffff';
-    btnSingle.style.color = 'var(--ink-deep)';
-    btnBi.style.backgroundColor = 'var(--misorairo)';
-    btnBi.style.color = '#ffffff';
+  const unlockedCount = guideState.articles.filter(a => a && a.unlocked).length;
+  const nextBtn = document.getElementById('btn-guide-next-article');
+  if (nextBtn) {
+    const hasNext = unlockedCount > 1;
+    nextBtn.disabled = !hasNext;
+    nextBtn.style.opacity = hasNext ? '1' : '0.35';
+    nextBtn.style.cursor = hasNext ? 'pointer' : 'default';
+    nextBtn.title = hasNext ? '切換下一篇文章' : '目前僅解鎖 1 篇文章';
   }
 
-  const tocListEl = document.getElementById('guide-toc-list');
-  const tocChevEl = document.getElementById('guide-toc-chevron');
-  tocChevEl.textContent = guideState.tocOpen ? '▴' : '▾';
-  tocListEl.classList.toggle('hidden', !guideState.tocOpen);
-
-  tocListEl.innerHTML = guideState.articles.map((art, idx) => {
-    const num = idx + 1;
-    if (!art.unlocked) {
-      return `
-        <div class="px-3 py-2 rounded-xl text-xs font-medium text-slate-400 flex items-center gap-2 select-none">
-          <span class="w-4 text-center shrink-0">🔒</span>
-          <span>${num}</span>
-          <span class="truncate">尚未解鎖</span>
-        </div>
-      `;
-    }
-    const isActive = idx === guideState.currentIndex;
-    const label = escapeHtml(getGuideArticleTitleText(art, guideState.langMode));
-    return `
-      <button type="button" onclick="selectGuideArticle(${idx})"
-        style="background-color: ${isActive ? 'var(--misorairo)' : '#ffffff'}; color: ${isActive ? '#ffffff' : 'var(--ink-deep)'};"
-        class="w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2.5 hover:opacity-95 shadow-2xs">
-        <span style="color: ${isActive ? '#ffffff' : 'var(--misorairo)'};" class="font-black shrink-0">${num}</span>
-        <span class="truncate">${label}</span>
-      </button>
-    `;
-  }).join('');
+  const langBtn = document.getElementById('btn-guide-lang-cycle');
+  if (langBtn) {
+    const modeLabelMap = {
+      zh: '中文（點擊切換日文）',
+      ja: '日文（點擊切換中日雙語）',
+      bilingual: '中日雙語（點擊切換中文）'
+    };
+    const modeLabel = modeLabelMap[guideState.langMode] || '切換語系';
+    langBtn.title = `目前：${modeLabel}`;
+    langBtn.setAttribute('aria-label', `目前：${modeLabel}`);
+    langBtn.style.color = guideState.langMode === 'zh' ? 'var(--ink-deep)' : 'var(--misorairo)';
+  }
 
   const article = guideState.articles[guideState.currentIndex] || guideState.articles[0];
   const titleEl = document.getElementById('guide-article-title');
