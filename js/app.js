@@ -84,8 +84,19 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-function setLoading(show) {
-  document.getElementById('loading-bar').classList.toggle('hidden', !show);
+function setLoading(show, customMessage) {
+  const bar = document.getElementById('loading-bar');
+  if (!bar) return;
+  if (show) {
+    if (customMessage) {
+      bar.textContent = customMessage;
+    } else {
+      bar.textContent = isCloudflareEnabled()
+        ? '⏳ 正在同步 Cloudflare 雲端資料...'
+        : '⏳ 正在與 Google 試算表同步資料...';
+    }
+  }
+  bar.classList.toggle('hidden', !show);
 }
 
 function selectAssistMode(mode) {
@@ -161,8 +172,7 @@ function getCacheKeyForGet(params) {
   return null;
 }
 
-async function callGasGet(params) {
-  const cacheKey = getCacheKeyForGet(params);
+async function fetchRemoteGetAndCache(params, cacheKey) {
   if (isCloudflareEnabled()) {
     try {
       const data = await callCloudflareGet(params);
@@ -177,16 +187,40 @@ async function callGasGet(params) {
         if (cacheKey && typeof localCacheSet === 'function') localCacheSet(cacheKey, fallbackData);
         return fallbackData;
       }
-      if (cacheKey && typeof localCacheGet === 'function') {
-        const cached = await localCacheGet(cacheKey);
-        if (cached) return cached;
-      }
       throw cfErr;
     }
   }
   const data = await callDirectGasGet(params);
   if (cacheKey && typeof localCacheSet === 'function') localCacheSet(cacheKey, data);
   return data;
+}
+
+async function callGasGet(params) {
+  const cacheKey = getCacheKeyForGet(params);
+  const canUseSwr = cacheKey && (
+    params.action === 'getCards' ||
+    params.action === 'getTextCards' ||
+    params.action === 'getArticleLibrary'
+  );
+
+  // 進入主題時若有 IndexedDB 快取，直接 0ms 瞬開，背景靜默向雲端更新下次快取
+  if (canUseSwr && typeof localCacheGet === 'function') {
+    const cached = await localCacheGet(cacheKey);
+    if (cached) {
+      fetchRemoteGetAndCache(params, cacheKey).catch(() => {});
+      return cached;
+    }
+  }
+
+  try {
+    return await fetchRemoteGetAndCache(params, cacheKey);
+  } catch (err) {
+    if (cacheKey && typeof localCacheGet === 'function') {
+      const cached = await localCacheGet(cacheKey);
+      if (cached) return cached;
+    }
+    throw err;
+  }
 }
 
 async function callGasPost(payload) {
@@ -284,13 +318,29 @@ function setSyncStatusMsg(text, isError = false) {
   el.classList.remove('hidden');
 }
 
+function toggleApiInfoPopover() {
+  const pop = document.getElementById('api-info-popover');
+  if (pop) pop.classList.toggle('hidden');
+}
+
+function toggleApiTokenVisibility() {
+  const input = document.getElementById('input-cf-api-token');
+  if (!input) return;
+  input.type = input.type === 'password' ? 'text' : 'password';
+}
+
 function openApiModal() {
   const cfUrlEl = document.getElementById('input-cf-api-url');
   const cfTokenEl = document.getElementById('input-cf-api-token');
   const gasEl = document.getElementById('input-gas-url');
+  const pop = document.getElementById('api-info-popover');
   if (cfUrlEl) cfUrlEl.value = CF_API_URL || 'https://api.momistabi.com';
-  if (cfTokenEl) cfTokenEl.value = CF_API_TOKEN || '';
+  if (cfTokenEl) {
+    cfTokenEl.value = CF_API_TOKEN || '';
+    cfTokenEl.type = 'password';
+  }
   if (gasEl) gasEl.value = GAS_URL || '';
+  if (pop) pop.classList.add('hidden');
   setSyncStatusMsg('');
   openModal('modal-api');
 }

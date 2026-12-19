@@ -178,7 +178,7 @@
 
   <!-- 全域讀取提示 -->
   <div id="loading-bar" style="background-color: var(--usumizuiro); border-color: var(--mizuiro); color: var(--ink-deep);" class="hidden border-b px-4 py-2 text-sm text-center font-medium">
-    ⏳ 正在與 Google 試算表同步資料...
+    ⏳ 正在同步雲端資料...
   </div>
 
   <!-- 主內容區 -->
@@ -752,46 +752,77 @@
 
   <!-- ==================== 彈窗 1：雲端同步與資料引擎設定 ==================== -->
   <div id="modal-api" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-    <div style="border-color: var(--mizuiro);" class="bg-white rounded-2xl border-2 max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl my-6">
+    <div style="border-color: var(--mizuiro);" class="bg-white rounded-2xl border-2 max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl my-6 relative">
       <div class="flex items-center justify-between gap-2">
-        <h3 class="text-lg font-bold flex items-center gap-2" style="color: var(--ink-deep);"><span>🔗</span> 雲端同步設定</h3>
-        <button type="button" onclick="closeModal('modal-api')" class="text-slate-400 hover:text-slate-600 text-lg leading-none px-1" title="關閉">✕</button>
+        <div class="flex items-center gap-2 relative">
+          <h3 class="text-lg font-bold flex items-center gap-2" style="color: var(--ink-deep);">
+            <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0" style="color: var(--misorairo);" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+            </svg>
+            <span>雲端同步設定</span>
+          </h3>
+          <button type="button" onclick="toggleApiInfoPopover()" aria-label="欄位與功能說明" title="欄位與功能說明"
+            style="border-color: var(--mizuiro); color: var(--misorairo);"
+            class="w-5 h-5 rounded-full border text-[11px] font-bold flex items-center justify-center cursor-pointer hover:opacity-80 transition">
+            i
+          </button>
+
+          <div id="api-info-popover" class="hidden absolute left-0 top-8 z-20 w-64 sm:w-72 p-3.5 rounded-xl border bg-white shadow-xl text-xs leading-relaxed space-y-1.5"
+            style="border-color: var(--mizuiro); color: var(--ink-deep);">
+            <div><strong>雲端 API 網址與個人同步金鑰</strong>：主要高速同步與學習紀錄儲存引擎。</div>
+            <div><strong>GAS 網址</strong>：選填，用於從 Google 試算表「同步題庫」或「匯入舊紀錄」。</div>
+            <div><strong>跨裝置連結</strong>：複製含設定的專屬網址，傳至手機開啟即可自動完成綁定。</div>
+          </div>
+        </div>
+
+        <button type="button" onclick="closeModal('modal-api')" aria-label="關閉" title="關閉"
+          class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 text-lg leading-none cursor-pointer">✕</button>
       </div>
 
       <div class="space-y-3">
         <div class="space-y-1">
-          <label for="input-cf-api-url" class="block text-xs font-bold" style="color: var(--ink-deep);">Cloudflare API 網址（高速主引擎）</label>
-          <input type="url" id="input-cf-api-url" placeholder="https://api.momistabi.com" style="border-color: var(--mizuiro);" class="w-full border rounded-xl px-3.5 py-2 text-sm focus:outline-none">
+          <label for="input-cf-api-url" class="block text-xs font-bold" style="color: var(--ink-deep);">雲端 API 網址</label>
+          <input type="url" id="input-cf-api-url" placeholder="https://api.momistabi.com" style="border-color: var(--mizuiro);" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none">
         </div>
 
         <div class="space-y-1">
-          <label for="input-cf-api-token" class="block text-xs font-bold" style="color: var(--ink-deep);">個人同步金鑰（API Token）</label>
-          <input type="password" id="input-cf-api-token" placeholder="貼上 mt_ 開頭的個人金鑰" style="border-color: var(--mizuiro);" class="w-full border rounded-xl px-3.5 py-2 text-sm focus:outline-none">
+          <label for="input-cf-api-token" class="block text-xs font-bold" style="color: var(--ink-deep);">個人同步金鑰</label>
+          <div class="relative">
+            <input type="password" id="input-cf-api-token" placeholder="輸入個人同步金鑰" style="border-color: var(--mizuiro);" class="w-full border rounded-xl pl-3.5 pr-10 py-2.5 text-sm focus:outline-none">
+            <button type="button" onclick="toggleApiTokenVisibility()" aria-label="顯示或隱藏金鑰" title="顯示或隱藏金鑰"
+              class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-600 cursor-pointer">
+              <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
         </div>
 
-        <div class="space-y-1 pt-1 border-t" style="border-color: var(--usumizuiro);">
-          <label for="input-gas-url" class="block text-xs font-bold text-slate-600">Google Apps Script 網址（用於 Sheet 題庫發布／舊紀錄匯入）</label>
-          <input type="url" id="input-gas-url" placeholder="https://script.google.com/macros/s/...../exec" style="border-color: var(--usumizuiro);" class="w-full border rounded-xl px-3.5 py-2 text-sm focus:outline-none">
+        <div class="space-y-1 pt-1.5 border-t" style="border-color: var(--usumizuiro);">
+          <label for="input-gas-url" class="block text-xs font-bold text-slate-500">GAS 網址</label>
+          <input type="url" id="input-gas-url" placeholder="https://script.google.com/macros/s/.../exec" style="border-color: var(--usumizuiro);" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none">
         </div>
       </div>
 
-      <div id="sync-status-msg" class="hidden text-xs font-medium px-3 py-2 rounded-xl" style="background-color: var(--bg-tint); color: var(--ink-deep);"></div>
+      <div id="sync-status-msg" class="hidden text-xs font-medium px-3.5 py-2.5 rounded-xl" style="background-color: var(--bg-tint); color: var(--ink-deep);"></div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-        <button type="button" onclick="syncGasContentToCloudflare()" style="border-color: var(--mizuiro); background-color: var(--bg-tint); color: var(--ink-deep);" class="px-3 py-2 border rounded-xl text-xs font-bold hover:opacity-90 transition cursor-pointer">
-          🔄 同步題庫至 R2
+      <div class="grid grid-cols-3 gap-2 pt-0.5">
+        <button type="button" onclick="syncGasContentToCloudflare()" style="border-color: var(--mizuiro); background-color: var(--bg-tint); color: var(--ink-deep);" class="min-h-[40px] px-2 py-2 border rounded-xl text-xs font-bold hover:opacity-90 transition cursor-pointer flex items-center justify-center">
+          同步題庫
         </button>
-        <button type="button" onclick="migrateGasRecordsToCloudflare()" style="border-color: var(--mizuiro); background-color: var(--bg-tint); color: var(--ink-deep);" class="px-3 py-2 border rounded-xl text-xs font-bold hover:opacity-90 transition cursor-pointer">
-          📦 匯入舊紀錄
+        <button type="button" onclick="migrateGasRecordsToCloudflare()" style="border-color: var(--mizuiro); background-color: var(--bg-tint); color: var(--ink-deep);" class="min-h-[40px] px-2 py-2 border rounded-xl text-xs font-bold hover:opacity-90 transition cursor-pointer flex items-center justify-center">
+          匯入舊紀錄
         </button>
-        <button type="button" onclick="copyCrossDeviceLink()" style="border-color: var(--mizuiro); background-color: var(--bg-tint); color: var(--ink-deep);" class="px-3 py-2 border rounded-xl text-xs font-bold hover:opacity-90 transition cursor-pointer">
-          📋 跨裝置連結
+        <button type="button" onclick="copyCrossDeviceLink()" style="border-color: var(--mizuiro); background-color: var(--bg-tint); color: var(--ink-deep);" class="min-h-[40px] px-2 py-2 border rounded-xl text-xs font-bold hover:opacity-90 transition cursor-pointer flex items-center justify-center">
+          跨裝置連結
         </button>
       </div>
 
       <div class="flex justify-end gap-2 pt-2 border-t" style="border-color: var(--usumizuiro);">
-        <button type="button" onclick="closeModal('modal-api')" class="px-4 py-2 text-slate-500 hover:bg-slate-100 rounded-xl text-sm cursor-pointer">取消</button>
-        <button type="button" onclick="saveGasUrl()" class="btn-misora px-5 py-2 font-bold rounded-xl text-sm cursor-pointer">儲存並連線</button>
+        <button type="button" onclick="closeModal('modal-api')" class="min-h-[40px] px-4 py-2 text-slate-500 hover:bg-slate-100 rounded-xl text-sm cursor-pointer">取消</button>
+        <button type="button" onclick="saveGasUrl()" class="btn-misora min-h-[40px] px-5 py-2 font-bold rounded-xl text-sm cursor-pointer shadow-sm">儲存並連線</button>
       </div>
     </div>
   </div>
@@ -1273,7 +1304,7 @@
   <script src="data/japan-travel.js?v=74"></script>
   <script src="js/study-engine.js?v=70"></script>
   <script src="js/travel-guide.js?v=76"></script>
-  <script src="js/cache.js?v=77"></script>
-  <script src="js/app.js?v=77"></script>
+  <script src="js/cache.js?v=79"></script>
+  <script src="js/app.js?v=79"></script>
 </body>
 </html>
